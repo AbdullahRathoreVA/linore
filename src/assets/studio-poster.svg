@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420"><title>Illustrative drape preview</title>
+<defs>
+<linearGradient id="f1" x1="0" x2="1"><stop offset="0" stop-color="#8E9B7E"/><stop offset=".18" stop-color="#B7C2A5"/><stop offset=".32" stop-color="#8A977A"/><stop offset=".5" stop-color="#BAC5A8"/><stop offset=".66" stop-color="#879476"/><stop offset=".84" stop-color="#B3BEA1"/><stop offset="1" stop-color="#8C997C"/></linearGradient>
+<linearGradient id="f2" x1="0" x2="1"><stop offset="0" stop-color="#C9BBA0"/><stop offset=".25" stop-color="#E6DCC6"/><stop offset=".45" stop-color="#C4B69A"/><stop offset=".7" stop-color="#E3D8C1"/><stop offset="1" stop-color="#C6B89C"/></linearGradient>
+<linearGradient id="f3" x1="0" x2="1"><stop offset="0" stop-color="#9C4E33"/><stop offset=".3" stop-color="#C46D4C"/><stop offset=".55" stop-color="#984B31"/><stop offset=".8" stop-color="#C26B4A"/><stop offset="1" stop-color="#9A4C32"/></linearGradient>
+<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#221E1A" stop-opacity=".18"/><stop offset="1" stop-color="#221E1A" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="420" fill="#EFE8DA"/>
+<ellipse cx="280" cy="392" rx="230" ry="16" fill="url(#sh)"/>
+<rect x="60" y="46" width="440" height="6" rx="3" fill="#7A5A1E"/>
+<path d="M88 52h116c-4 90 8 200 -2 330c-30 6 -84 6 -112 0c-12 -130 2 -240 -2 -330z" fill="url(#f2)"/>
+<path d="M212 52h130c-6 100 10 210 2 336c-36 8 -98 8 -134 0c-8 -126 8 -236 2 -336z" fill="url(#f1)"/>
+<path d="M352 52h120c-2 86 6 196 -4 326c-28 6 -86 6 -114 0c-8 -130 2 -240 -2 -326z" fill="url(#f3)"/>
+<g fill="#221E1A" opacity=".08"><path d="M212 52h8v336h-8zM344 52h8v336h-8z"/></g>
+<g fill="#F6F1E7"><circle cx="146" cy="49" r="5"/><circle cx="277" cy="49" r="5"/><circle cx="412" cy="49" r="5"/></g>
+</svg>

@@ -1,0 +1,18 @@
+{
+  // Linoré demo on Cloudflare Workers (free plan). Static files are served directly; the script in
+  // src/worker runs only for "/" and "/api/*". Secrets (never in git): GROQ_API_KEY, XAI_API_KEY, ADMIN_TOKEN.
+  "name": "linore-demo",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-27",
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/", "/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "linore-demo-chats", "database_id": "4cb85180-f9d0-4f9e-b303-2f874860f6db" }
+  ]
+}

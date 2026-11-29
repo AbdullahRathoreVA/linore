@@ -1,0 +1,42 @@
+// Small UI kit for the back office (no framework).
+import type { DB, Lang } from '../core/types.ts';
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+export const eur = (m: number) => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(m / 100);
+export const num = (n: number, d = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: d }).format(n);
+export const metres = (cm: number) => `${num(cm / 100, 2)} m`;
+export const qty = (unit: string, q: number) => (unit === 'm' ? metres(q) : `${q} pc`);
+export const today = () => new Date().toISOString().slice(0, 10);
+export const thisMonth = () => today().slice(0, 7);
+export const pill = (text: string, kind: 'ok' | 'warn' | 'bad' | 'info' | 'muted' = 'info') => `<span class="pill pill-${kind}">${esc(text)}</span>`;
+export function table(cols: { h: string; r?: boolean }[], rows: string[][], empty = 'Nothing here yet.') {
+  if (!rows.length) return `<p class="muted">${esc(empty)}</p>`;
+  return `<div class="tbl"><table><thead><tr>${cols.map(c => `<th${c.r ? ' class="r"' : ''}>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${cols[i]?.r ? ' class="r"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+export const kpi = (label: string, value: string, sub = '', href = '') => `<${href ? `a href="${href}"` : 'div'} class="kpi"><span>${esc(label)}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</${href ? 'a' : 'div'}>`;
+export const field = (name: string, label: string, value: unknown = '', type = 'text', extra = '') =>
+  `<label class="f"><span>${esc(label)}</span><input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
+export const select = (name: string, label: string, opts: [string, string][], value = '', extra = '') =>
+  `<label class="f"><span>${esc(label)}</span><select name="${name}" ${extra}>${opts.map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+export const area = (name: string, label: string, value = '', extra = '') => `<label class="f"><span>${esc(label)}</span><textarea name="${name}" rows="3" ${extra}>${esc(value)}</textarea></label>`;
+export const checks = (name: string, label: string, opts: [string, string][], values: string[]) =>
+  `<fieldset class="f"><legend>${esc(label)}</legend><div class="checks">${opts.map(([v, l]) => `<label><input type="checkbox" name="${name}" value="${v}"${values.includes(v) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div></fieldset>`;
+export function spark(values: number[], w = 280, h = 56) {
+  if (!values.length) return '';
+  const max = Math.max(1, ...values), step = w / Math.max(1, values.length - 1);
+  const pts = values.map((v, i) => `${Math.round(i * step)},${Math.round(h - (v / max) * (h - 4) - 2)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+}
+export function bars(items: [string, number][], fmt: (n: number) => string = n => num(n)) {
+  const max = Math.max(1, ...items.map(i => i[1]));
+  return `<div class="bars">${items.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><i style="--w:${Math.round(v * 100 / max)}%"></i><b>${fmt(v)}</b></div>`).join('')}</div>`;
+}
+export function csv(rows: (string | number)[][]) { return rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\n'); }
+export function download(name: string, text: string, type = 'text/csv;charset=utf-8') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type })); a.download = name; a.click(); }
+export const nameOf = (db: DB, id: string, l: Lang = 'en') => { const p = db.products.find(x => x.id === id); return p ? (p.name[l] || p.name.fr || id) : id; };
+export const idem = () => `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+export function formData(f: HTMLFormElement) {
+  const o: Record<string, string> = {}, m: Record<string, string[]> = {};
+  new FormData(f).forEach((v, k) => { if (k in o) (m[k] ||= [o[k]]).push(String(v)); else o[k] = String(v); });
+  return { get: (k: string) => o[k] ?? '', all: (k: string) => m[k] || (k in o ? [o[k]] : []), num: (k: string) => Number(o[k] || 0), cents: (k: string) => Math.round(Number(String(o[k] || '0').replace(',', '.')) * 100) };
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.prod/
+.e2e/
+*.log
+.env
+.env.*
+.wrangler/
+
+.dev.vars*
+!.dev.vars.example
+!.env.example

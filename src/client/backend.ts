@@ -1,0 +1,84 @@
+// SIMULATED SERVER. In the demo it runs in the visitor's own browser, on a private copy of the
+// synthetic business (localStorage), so nothing anyone does reaches anyone else. In production this
+// module is replaced by HTTP calls to the server API; the storefront only ever receives public fields.
+import type { DB, Order, Lang } from '../core/types.ts';
+import * as B from '../core/books.ts';
+import { publicCatalog } from '../core/catalog.ts';
+import { market } from '../config/markets.ts';
+import { toMicro } from '../core/money.ts';
+
+const KEY = 'linore.db';
+let cache: DB | null = null;
+export async function loadDb(): Promise<DB> {
+  if (cache) return cache;
+  const raw = localStorage.getItem(KEY);
+  if (raw) { try { return (cache = JSON.parse(raw) as DB); } catch { localStorage.removeItem(KEY); } }
+  cache = await (await fetch('/data/sandbox-seed.json')).json() as DB;
+  save(cache);
+  return cache;
+}
+function save(db: DB) {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch { db.audit = db.audit.slice(-100); db.live = db.live.slice(-100); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* keep in memory for this visit */ } }
+}
+/** All-or-nothing: work on a copy, keep it only if every step succeeded. */
+export async function tx<T>(fn: (db: DB) => T): Promise<T> {
+  const db = structuredClone(await loadDb());
+  const r = fn(db);
+  cache = db; save(db);
+  return r;
+}
+export async function resetSandbox() { localStorage.removeItem(KEY); cache = null; }
+export async function publicFromSandbox() { const db = await loadDb(); return publicCatalog(db.products, db.rolls, db.settings.lowStockCm); }
+const publicOrder = (o: Order) => ({ id: o.id, number: o.number, date: o.date, status: o.status, totalMinor: o.totalMinor, vatMinor: o.vatMinor, shippingMinor: o.shippingMinor, discountMinor: o.discountMinor,
+  country: o.country, tracking: o.tracking, lines: o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, unit: l.unit, qty: l.qty, totalMinor: l.totalMinor, unitPriceMinor: l.unitPriceMinor })) });
+export async function priceCart(lines: B.CartLine[]) {
+  const db = await loadDb(), r = B.priceLines(db, lines);
+  return { ok: r.ok, subtotalMinor: r.subtotalMinor, lines: r.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, unitPriceMinor: l.unitPriceMinor, totalMinor: l.totalMinor, error: l.error, max: l.max })) };
+}
+export interface CheckoutForm { email: string; name: string; country: string; method: string; lang: Lang; currency: string; usdRate: number; createAccount: boolean; marketing: boolean; marketingWording: string; attribution: Order['attribution'] }
+export async function checkout(lines: B.CartLine[], f: CheckoutForm) {
+  const m = market(f.country);
+  if (!m || !m.active) B.fail('no_shipping');
+  const method = m!.methods.find(x => x.id === f.method) || m!.methods[0];
+  const today = new Date().toISOString().slice(0, 10);
+  return tx(db => {
+    const o = B.placeOrder(db, { lines, email: f.email, name: f.name, country: f.country, lang: f.lang, displayCurrency: f.currency, fxMicro: f.currency === 'USD' ? toMicro(f.usdRate) : 1_000_000,
+      shippingMethod: method.id, shippingMinor: method.minor, vatBp: m!.vatBp, attribution: f.attribution, date: today });
+    const c = db.customers.find(x => x.id === o.customerId)!;
+    if (f.createAccount) c.account = true;
+    if (f.marketing) c.marketing = { status: 'opted_in', at: new Date().toISOString(), source: 'checkout_checkbox', wording: f.marketingWording };
+    if (!c.name && f.name) c.name = f.name;
+    return publicOrder(o);
+  });
+}
+export async function ordersFor(email: string) {
+  const db = await loadDb(), e = email.trim().toLowerCase();
+  return db.orders.filter(o => o.email.toLowerCase() === e).sort((a, b) => b.date.localeCompare(a.date)).map(publicOrder);
+}
+export async function customerFor(email: string) {
+  const db = await loadDb(), c = db.customers.find(x => x.email.toLowerCase() === email.trim().toLowerCase() && !x.deleted);
+  return c ? { name: c.name, email: c.email, marketing: c.marketing.status, createdAt: c.createdAt, addresses: c.addresses, lang: c.lang } : null;
+}
+export async function setMarketing(email: string, on: boolean, wording: string) {
+  return tx(db => {
+    const c = db.customers.find(x => x.email.toLowerCase() === email.toLowerCase());
+    if (!c) return false;
+    c.marketing = on ? { status: 'opted_in', at: new Date().toISOString(), source: 'account_settings', wording } : { status: 'withdrawn', at: new Date().toISOString(), source: 'account_settings', wording: '' };
+    B.audit(db, email, on ? 'consent.granted' : 'consent.withdrawn', c.id, 'marketing e-mail', 'customer');
+    return true;
+  });
+}
+export async function exportData(email: string) {
+  const db = await loadDb(), c = db.customers.find(x => x.email.toLowerCase() === email.toLowerCase());
+  return { exportedAt: new Date().toISOString(), customer: c ? { ...c } : null, orders: (await ordersFor(email)), note: 'Demo export of the data held about you (GDPR art. 15 and 20).' };
+}
+export async function requestDeletion(email: string) {
+  return tx(db => {
+    db.tickets.push({ id: B.nextId(db, 'T'), at: new Date().toISOString(), customerId: db.customers.find(x => x.email === email)?.id || null, email, subject: 'Demande de suppression de compte (RGPD art. 17)', body: 'Demande envoyée depuis « Mes données ».', status: 'open', channel: 'account' });
+    return true;
+  });
+}
+export async function ticket(email: string, subject: string, body: string, channel: string) {
+  return tx(db => { const id = B.nextId(db, 'T'); db.tickets.push({ id, at: new Date().toISOString(), customerId: null, email, subject, body, status: 'open', channel }); return id; });
+}

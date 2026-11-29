@@ -1,0 +1,224 @@
+{
+ "generatedAt": "2026-11-29T14:29:19.069Z",
+ "durationMs": 848,
+ "mode": "production",
+ "base": "https://linore-demo.pages.dev",
+ "method": "deterministic checks on every built page (scripts/audit.ts); no AI model, no paid tool",
+ "pagesChecked": 481,
+ "scores": {
+  "seo": {
+   "total": 9,
+   "criteria": [
+    {
+     "label": "Crawlable architecture and working links",
+     "points": 1,
+     "evidence": "24591/24591 internal links resolve; 438 pages server-rendered",
+     "critical": false
+    },
+    {
+     "label": "Mobile performance (lab)",
+     "points": 0,
+     "evidence": "not measured in this run (needs the live URL and the PageSpeed API)"
+    },
+    {
+     "label": "Indexation and canonical URLs",
+     "points": 1,
+     "evidence": "indexable 100 %; self-canonical 100 %",
+     "critical": false
+    },
+    {
+     "label": "Titles, descriptions and headings",
+     "points": 1,
+     "evidence": "titles 100 %, descriptions 100 %, one h1 100 %, duplicated titles 0",
+     "critical": false
+    },
+    {
+     "label": "Structured product data matches the page",
+     "points": 1,
+     "evidence": "198/198 product pages: Product/ProductGroup with EUR offer equal to the visible price; invalid JSON-LD 0",
+     "critical": false
+    },
+    {
+     "label": "International SEO (hreflang)",
+     "points": 1,
+     "evidence": "2592/2592 reciprocal alternates; x-default on 100 %",
+     "critical": false
+    },
+    {
+     "label": "Useful content",
+     "points": 1,
+     "evidence": "436/438 pages with 120+ words; 12 guides",
+     "critical": false
+    },
+    {
+     "label": "Internal linking and sitemaps",
+     "points": 1,
+     "evidence": "orphans 0; in sitemap 438/438",
+     "critical": false
+    },
+    {
+     "label": "Images (alt text, dimensions)",
+     "points": 1,
+     "evidence": "2370 images; without alt 0; without size 0",
+     "critical": false
+    },
+    {
+     "label": "Monitoring",
+     "points": 1,
+     "evidence": "1 earlier audits recorded",
+     "critical": false
+    }
+   ]
+  },
+  "geo": {
+   "total": 9.5,
+   "criteria": [
+    {
+     "label": "Public content readable without scripts",
+     "points": 1,
+     "evidence": "facts are in the HTML, not only in widgets or 3D",
+     "critical": false
+    },
+    {
+     "label": "Consistent brand identity",
+     "points": 1,
+     "evidence": "og:site_name on 100 %; organisation data present",
+     "critical": false
+    },
+    {
+     "label": "Complete product facts",
+     "points": 1,
+     "evidence": "186/186 fabric pages state composition, width and weight in text",
+     "critical": false
+    },
+    {
+     "label": "Facts identical across languages",
+     "points": 1,
+     "evidence": "33/33 products show the same price in every language",
+     "critical": false
+    },
+    {
+     "label": "Educational content",
+     "points": 1,
+     "evidence": "12 guide pages (4 guides in 3 languages target 12)",
+     "critical": false
+    },
+    {
+     "label": "Answers to customer questions",
+     "points": 1,
+     "evidence": "12/12 guides with question headings; FAQ data present",
+     "critical": false
+    },
+    {
+     "label": "Structured data consistent with visible text",
+     "points": 1,
+     "evidence": "offer price equals the price shown",
+     "critical": false
+    },
+    {
+     "label": "AI crawler access",
+     "points": 1,
+     "evidence": "search and AI crawlers allowed; private areas excluded",
+     "critical": false
+    },
+    {
+     "label": "International accessibility",
+     "points": 1,
+     "evidence": "6 languages; lang and dir correct on 100 %",
+     "critical": false
+    },
+    {
+     "label": "Measurement of AI visibility",
+     "points": 0.5,
+     "evidence": "readiness audited daily and AI assistants tracked as their own traffic channel; real citation data only exists after launch (Bing Webmaster Tools, referrals)"
+    }
+   ]
+  },
+  "intl": {
+   "total": 9.5,
+   "criteria": [
+    {
+     "label": "lang and dir attributes",
+     "points": 1,
+     "evidence": "438/438",
+     "critical": false
+    },
+    {
+     "label": "Reciprocal hreflang",
+     "points": 1,
+     "evidence": "2592/2592",
+     "critical": false
+    },
+    {
+     "label": "x-default",
+     "points": 1,
+     "evidence": "100 %",
+     "critical": false
+    },
+    {
+     "label": "Localised titles",
+     "points": 1,
+     "evidence": "97 % of titles differ from French (proper nouns like Denim or Gala may stay the same)"
+    },
+    {
+     "label": "Reviewed translations",
+     "points": 0.5,
+     "evidence": "3/6 interface languages reviewed by a person; the others are labelled as drafts"
+    },
+    {
+     "label": "Localised URLs",
+     "points": 1,
+     "evidence": "one URL per language, no automatic redirect except the x-default root",
+     "critical": false
+    },
+    {
+     "label": "Right-to-left support",
+     "points": 1,
+     "evidence": "71 Arabic pages with dir=\"rtl\"",
+     "critical": false
+    },
+    {
+     "label": "Sitemaps per language with alternates",
+     "points": 1,
+     "evidence": "6 language sitemaps",
+     "critical": false
+    },
+    {
+     "label": "Language suggestion without forced redirects",
+     "points": 1,
+     "evidence": "explicit choice saved; suggestion bar; country only a hint",
+     "critical": false
+    },
+    {
+     "label": "Locale formatting",
+     "points": 1,
+     "evidence": "prices, dates and lengths formatted with Intl for each locale",
+     "critical": false
+    }
+   ]
+  }
+ },
+ "issues": [
+  {
+   "sev": "info",
+   "id": "title_long",
+   "url": "/it/tessuto/scampolo-da-3-m-viscosa-stampata-giardino-d-estate/",
+   "msg": "73 characters"
+  },
+  {
+   "sev": "info",
+   "id": "desc_length",
+   "url": "/en/fabric/invisible-zip-22-cm-invisible/",
+   "msg": "45 characters"
+  }
+ ],
+ "issueCount": 2,
+ "perf": null,
+ "live": {
+  "checked": 0,
+  "ok": 0,
+  "failures": []
+ },
+ "demoProtected": true,
+ "missedPrevious": false
+}

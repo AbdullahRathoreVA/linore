@@ -1,0 +1,41 @@
+// The public boundary. Everything a visitor, a crawler, the search index or the concierge receives
+// goes through toPublic(): an allowlist, so a new private field can never leak by default.
+import type { ProductPrivate, ProductPublic, Roll, Lang } from './types.ts';
+import { rollsOf, maxPiece, totalFree } from './inventory.ts';
+import { family } from './colour.ts';
+
+const PUBLIC_KEYS = ['id', 'type', 'material', 'construction', 'composition', 'widthCm', 'gsm', 'stretchPct', 'stretchWay', 'opacity', 'drape', 'sheen',
+  'pattern', 'motif', 'scaleCm', 'repeatCm', 'direction', 'priceMinor', 'compareAtMinor', 'lowest30Minor', 'unit', 'incCm', 'minCm', 'pieceCm', 'uses', 'seasons',
+  'care', 'origin', 'certifications', 'collections', 'isNew', 'status', 'name', 'editorial', 'reviewed', 'createdAt'] as const;
+export const PRIVATE_KEYS = ['costMinor', 'supplierId', 'keywords', 'notes', 'seoTitle', 'seoDesc'];
+
+export function toPublic(p: ProductPrivate, rolls: Roll[], lowCm = 300): ProductPublic {
+  const o: Record<string, unknown> = {};
+  for (const k of PUBLIC_KEYS) if (p[k] !== undefined) o[k] = structuredClone(p[k]);
+  o.variants = p.variants.map(v => {
+    const rs = rollsOf(rolls, p.id, v.id), max = p.unit === 'piece' ? totalFree(rs) : maxPiece(rs), tot = totalFree(rs);
+    const low = p.unit === 'piece' ? tot < 5 : tot < lowCm;
+    return { id: v.id, sku: v.sku, colour: v.colour, hex: v.hex, ...(v.hex2 ? { hex2: v.hex2 } : {}), maxCm: max, totalCm: Math.min(tot, 3000), stock: tot <= 0 || (p.unit === 'm' && max < p.minCm) ? 'out' : low ? 'low' : 'in' };
+  });
+  return o as unknown as ProductPublic;
+}
+export const publicCatalog = (products: ProductPrivate[], rolls: Roll[], lowCm = 300) =>
+  products.filter(p => p.status === 'published').map(p => toPublic(p, rolls, lowCm));
+
+/** Facet values with counts, for the listing filters. */
+export function facets(ps: ProductPublic[]) {
+  const count = (vals: string[]) => vals.reduce<Record<string, number>>((m, v) => ((m[v] = (m[v] || 0) + 1), m), {});
+  return {
+    material: count(ps.map(p => p.material)),
+    pattern: count(ps.map(p => p.pattern)),
+    use: count(ps.flatMap(p => p.uses)),
+    colour: count(ps.flatMap(p => [...new Set(p.variants.map(v => family(v.hex)))])),
+    season: count(ps.flatMap(p => p.seasons)),
+  };
+}
+export const weightClass = (gsm: number) => (gsm < 130 ? 'light' : gsm <= 250 ? 'medium' : 'heavy');
+export const slugify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export function productSlug(p: { id: string; name: Partial<Record<Lang, string>> }, lang: Lang): string {
+  const n = lang === 'ar' ? p.name.en || p.name.fr || p.id : p.name[lang] || p.name.fr || p.id;
+  return slugify(n) || p.id;
+}
