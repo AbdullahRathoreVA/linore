@@ -113,7 +113,9 @@ async function checkoutPage(t: T) {
         createAccount: form.account.checked, marketing: form.marketing.checked, marketingWording: t('co.marketing'), attribution: attribution() });
       track('purchase', { ids: o.lines.map((l: { variantId: string }) => cat.products.find(p => p.variants.some(v => v.id === l.variantId))?.variants.find(v => v.id === l.variantId)?.sku || l.variantId), valueMinor: o.totalMinor, currency: 'EUR' }, o.number);
       cart.clear(); LS.set('me', form.email.value.trim()); LS.del('checkout');
-      root().innerHTML = `<div class="panel"><h2>${esc(t('done.title', { n: o.number }))}</h2><p>${esc(t('done.text'))}</p><p><a class="btn btn-primary" href="${links().account}">${esc(t('done.track'))}</a> <a class="btn btn-ghost" href="/admin/#/orders/${o.id}">Admin (demo)</a></p></div>`;
+      const { invoiceNo, openInvoice } = await import('./invoice.ts');
+      root().innerHTML = `<div class="panel"><h2>${esc(t('done.title', { n: o.number }))}</h2><p>${esc(t('done.text'))}</p><p class="inv-sent">${esc(t('inv.sent', { n: invoiceNo(o), e: o.email }))} <small>${esc(t('inv.sentDemo'))}</small></p><p><a class="btn btn-primary" href="${links().account}">${esc(t('done.track'))}</a> <button type="button" class="btn btn-ghost" data-inv>${esc(t('inv.pdf'))}</button> <a class="btn btn-ghost" href="/admin/#/orders/${o.id}">Admin (demo)</a></p></div>`;
+      $('[data-inv]')!.addEventListener('click', () => openInvoice(o));
       window.scrollTo(0, 0);
     } catch (err) {
       const msg = (err as { code?: string; message: string }).code === 'cart_invalid' ? t('cart.changed', { msg: '' }) : (err as Error).message;
@@ -127,15 +129,27 @@ async function accountPage(t: T) {
   const me = LS.get<string>('me', '');
   const { ordersFor, customerFor, setMarketing, exportData, requestDeletion } = await import('./backend.js' as string);
   if (!me) {
-    root().innerHTML = `<form class="panel" data-signin><h2>${esc(t('acc.signin'))}</h2><div class="field"><label for="se">${esc(t('acc.email'))}</label><input id="se" type="email" required autocomplete="email"></div><button class="btn btn-primary">${esc(t('acc.link'))}</button><p class="note">${esc(t('acc.demo'))}</p></form>`;
+    root().innerHTML = `<div class="two acc-start"><form class="panel signup" id="signup" data-signup><h2>${esc(t('su.title'))}</h2><p class="lead">${esc(t('su.why'))}</p>
+<div class="field"><label for="su-n">${esc(t('co.first'))}</label><input id="su-n" required autocomplete="given-name"></div><div class="field"><label for="su-e">${esc(t('acc.email'))}</label><input id="su-e" type="email" required autocomplete="email"></div>
+<label class="check"><input type="checkbox" id="su-m"> <span>${esc(t('co.marketing'))}</span></label><button class="btn btn-primary">${esc(t('su.go'))}</button><p class="note">${esc(t('acc.demo'))}</p></form>
+<form class="panel" data-signin><h2>${esc(t('acc.signin'))}</h2><div class="field"><label for="se">${esc(t('acc.email'))}</label><input id="se" type="email" required autocomplete="email"></div><button class="btn btn-ghost">${esc(t('acc.link'))}</button></form></div>`;
     $('[data-signin]')!.addEventListener('submit', e => { e.preventDefault(); LS.set('me', $<HTMLInputElement>('#se')!.value.trim()); accountPage(t); });
+    $('[data-signup]')!.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $<HTMLInputElement>('#su-e')!.value.trim(), name = $<HTMLInputElement>('#su-n')!.value.trim();
+      const { signup } = await import('./backend.js' as string);
+      await signup({ email, name, country: document.cookie.match(/(?:^|; )linore_country=([A-Z]{2})/)?.[1] || 'FR', lang: lang(), marketing: $<HTMLInputElement>('#su-m')!.checked, wording: t('co.marketing') });
+      LS.set('me', email); toast(t('su.ok', { n: name })); track('sign_up' as never, {}); accountPage(t);
+    });
+    if (location.hash === '#signup') { $('#signup')!.scrollIntoView({ block: 'start' }); if (matchMedia('(hover: hover)').matches) $<HTMLInputElement>('#su-n')!.focus(); }
     return;
   }
   const [orders, cust] = await Promise.all([ordersFor(me), customerFor(me)]);
   root().innerHTML = `<div class="two"><section class="panel"><h2>${esc(t('acc.orders'))}</h2>${orders.length ? orders.map((o: { number: string; date: string; status: string; totalMinor: number; lines: { name: string; qty: number; unit: string }[]; tracking?: string }) =>
-    `<div class="line"><span></span><div><strong>${esc(o.number)}</strong> · ${new Date(o.date).toLocaleDateString(intl())}<small>${esc(t(`status.${o.status}`))}${o.tracking ? ` · ${esc(o.tracking)}` : ''} · ${o.lines.map(l => `${esc(l.name)} (${l.unit === 'm' ? len(l.qty) : `× ${l.qty}`})`).join(', ')}</small><button type="button" class="linklike" data-reorder="${esc(JSON.stringify(o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty }))))}">${esc(t('acc.reorder'))}</button></div><strong>${priceSpan(o.totalMinor)}</strong></div>`).join('') : `<p>${esc(t('acc.noOrders'))}</p>`}</section>
+    `<div class="line"><span></span><div><strong>${esc(o.number)}</strong> · ${new Date(o.date).toLocaleDateString(intl())}<small>${esc(t(`status.${o.status}`))}${o.tracking ? ` · ${esc(o.tracking)}` : ''} · ${o.lines.map(l => `${esc(l.name)} (${l.unit === 'm' ? len(l.qty) : `× ${l.qty}`})`).join(', ')}</small><button type="button" class="linklike" data-reorder="${esc(JSON.stringify(o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty }))))}">${esc(t('acc.reorder'))}</button> · <button type="button" class="linklike" data-inv="${esc(o.number)}">${esc(t('inv.pdf'))}</button></div><strong>${priceSpan(o.totalMinor)}</strong></div>`).join('') : `<p>${esc(t('acc.noOrders'))}</p>`}</section>
 <aside><section class="panel"><h2>${esc(t('acc.prefs'))}</h2><p>${esc(me)}</p><label class="check"><input type="checkbox" data-mk${cust?.marketing === 'opted_in' ? ' checked' : ''}> <span>${esc(t('acc.marketing'))}</span></label></section>
 <section class="panel"><h2>${esc(t('acc.privacy'))}</h2><p><button class="btn btn-ghost" data-export>${esc(t('acc.export'))}</button></p><p><button class="linklike" data-delete>${esc(t('acc.delete'))}</button></p><p><button class="linklike" data-out>${esc(t('acc.signout'))}</button></p></section></aside></div>`;
+  root().querySelectorAll<HTMLButtonElement>('[data-inv]').forEach(b => b.addEventListener('click', async () => { const o = orders.find((x: { number: string }) => x.number === b.dataset.inv); if (o) (await import('./invoice.ts')).openInvoice(o); }));
   root().querySelectorAll<HTMLButtonElement>('[data-reorder]').forEach(b => b.addEventListener('click', async () => {
     const cat = await catalog();
     const lines = JSON.parse(b.dataset.reorder!) as { productId: string; variantId: string; qty: number }[];

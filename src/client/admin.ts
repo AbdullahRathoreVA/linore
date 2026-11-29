@@ -8,7 +8,7 @@ import { customerStats, SEGMENTS, inSegment } from '../core/insights.ts';
 import { LANGS, LANG_LIST } from '../core/i18n.ts';
 import { swatchSvg } from '../core/swatch.ts';
 import { MARKETS } from '../config/markets.ts';
-import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, checks, spark, csv, download, nameOf, formData } from './admin-ui.ts';
+import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, checks, spark, csv, download, nameOf, formData, exportBtns } from './admin-ui.ts';
 import { financeRoutes } from './admin-finance.ts';
 
 export type Role = 'owner' | 'operations' | 'staff';
@@ -124,8 +124,8 @@ function productList(db: DB, role: Role): Page {
 <p class="muted">Cost and margin are private: they never leave the back office (the shop only receives fields on an allowlist). Margin = 1 − cost ÷ price excl. VAT.</p>
 ${table([{ h: '' }, { h: 'Fabric' }, { h: 'Material' }, { h: 'Price', r: true }, { h: 'Cost · margin', r: true }, { h: 'In stock', r: true }, { h: 'Status' }, { h: 'Languages' }], rows)}`,
     bind: r => {
-      r.querySelector('[data-export]')!.addEventListener('click', () => download('linore-products.csv', csv([['id', 'name_fr', 'material', 'type', 'price_eur', ...(seesCost(role) ? ['cost_eur'] : []), 'unit', 'width_cm', 'gsm', 'composition', 'status'],
-        ...db.products.map(p => [p.id, p.name.fr || '', p.material, p.type, (p.priceMinor / 100).toFixed(2), ...(seesCost(role) ? [(p.costMinor / 100).toFixed(2)] : []), p.unit, p.widthCm, p.gsm, p.composition.map(c => `${c[1]}% ${c[0]}`).join(' '), p.status])])));
+      exportBtns(r.querySelector('[data-export]'), () => ({ name: 'linore-products.csv', title: 'Products', rows: [['id', 'name_fr', 'material', 'type', 'price_eur', ...(seesCost(role) ? ['cost_eur'] : []), 'unit', 'width_cm', 'gsm', 'composition', 'status'],
+        ...db.products.map(p => [p.id, p.name.fr || '', p.material, p.type, (p.priceMinor / 100).toFixed(2), ...(seesCost(role) ? [(p.costMinor / 100).toFixed(2)] : []), p.unit, p.widthCm, p.gsm, p.composition.map(c => `${c[1]}% ${c[0]}`).join(' '), p.status])] }));
       r.querySelector<HTMLInputElement>('[data-import]')!.addEventListener('change', async e => {
         const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
         const lines = (await f.text()).replace(/^﻿/, '').split(/\r?\n/).filter(Boolean), head = lines.shift()!.split(';');
@@ -245,7 +245,7 @@ function orders(db: DB, role: Role): Page {
   const list = db.orders.filter(o => !st || o.status === st).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 150);
   return { title: `Orders (${db.orders.length})`, html: `<p class="actions">${['', 'paid', 'preparing', 'shipped', 'delivered', 'partially_refunded', 'refunded', 'cancelled'].map(s => `<a class="chip${s === st ? ' on' : ''}" href="#/orders?s=${s}">${s || 'all'}</a>`).join('')}<button class="btn ghost" data-csv>Export CSV</button></p>
 ${table([{ h: 'Order' }, { h: 'Date' }, { h: 'Customer' }, { h: 'Country' }, { h: 'Lines' }, { h: 'Paid', r: true }, { h: 'Status' }, { h: 'Source' }], list.map(o => [`<a href="#/order/${o.id}">${esc(o.number)}</a>`, o.date, esc(o.email), o.country, String(o.lines.length), eur(o.totalMinor), statusPill(o.status), esc(o.attribution.channel)]))}`,
-    bind: r => r.querySelector('[data-csv]')!.addEventListener('click', () => download('linore-orders.csv', csv([['number', 'date', 'email', 'country', 'subtotal', 'discount', 'shipping', 'vat', 'total', 'status', 'channel'], ...db.orders.map(o => [o.number, o.date, o.email, o.country, o.subtotalMinor / 100, o.discountMinor / 100, o.shippingMinor / 100, o.vatMinor / 100, o.totalMinor / 100, o.status, o.attribution.channel])]))) };
+    bind: r => exportBtns(r.querySelector('[data-csv]'), () => ({ name: 'linore-orders.csv', title: 'Orders', rows: [['number', 'date', 'email', 'country', 'subtotal', 'discount', 'shipping', 'vat', 'total', 'status', 'channel'], ...db.orders.map(o => [o.number, o.date, o.email, o.country, o.subtotalMinor / 100, o.discountMinor / 100, o.shippingMinor / 100, o.vatMinor / 100, o.totalMinor / 100, o.status, o.attribution.channel])], sum: true })) };
 }
 const statusPill = (s: string) => pill(s.replace('_', ' '), s === 'delivered' ? 'ok' : s === 'cancelled' || s === 'refunded' ? 'muted' : s === 'paid' ? 'warn' : 'info');
 function orderDetail(db: DB, role: Role, id: string): Page {
@@ -257,9 +257,10 @@ ${table([{ h: 'Fabric' }, { h: 'Qty', r: true }, { h: 'Price', r: true }, { h: '
 <p>Subtotal ${eur(o.subtotalMinor)} · discount ${eur(o.discountMinor)} · shipping ${eur(o.shippingMinor)} · VAT ${eur(o.vatMinor)} (${o.vatBp / 100} %, ${o.country}) · <strong>paid ${eur(o.totalMinor)}</strong>${o.refundedMinor ? ` · refunded ${eur(o.refundedMinor)}` : ''}${seesCost(role) ? ` · fabric cost ${eur(cogs)}` : ''}</p></section>
 <section class="panel"><h2>Customer and delivery</h2><p>${esc(o.email)} · <a href="#/customer/${o.customerId}">profile</a><br>${esc(o.country)} · ${esc(o.shippingMethod)}${o.tracking ? ` · tracking ${esc(o.tracking)}` : ''}<br>Source: ${esc(o.attribution.channel)} ${esc(o.attribution.source)} ${esc(o.attribution.campaign)}</p>
 <h3>History</h3><ol>${o.history.map(h => `<li>${esc(h.at.slice(0, 16).replace('T', ' '))} · ${esc(h.status)} · ${esc(h.by)}${h.note ? ` · ${esc(h.note)}` : ''}</li>`).join('')}</ol>
-<p class="actions">${o.status === 'paid' ? '<button class="btn" data-s="preparing">Mark as preparing</button>' : ''}${['paid', 'preparing', 'partially_refunded'].includes(o.status) ? '<button class="btn" data-s="shipped">Mark as shipped…</button>' : ''}${o.status === 'shipped' ? '<button class="btn" data-s="delivered">Mark as delivered</button>' : ''}${['paid', 'preparing'].includes(o.status) && role !== 'staff' ? '<button class="btn ghost" data-cancel>Cancel and refund</button>' : ''}${o.refundedMinor < o.totalMinor && o.status !== 'cancelled' && role !== 'staff' ? '<button class="btn ghost" data-refund>Refund…</button>' : ''}</p></section></div>`,
+<p class="actions"><button class="btn ghost" data-invoice>Invoice (PDF)</button>${o.status === 'paid' ? '<button class="btn" data-s="preparing">Mark as preparing</button>' : ''}${['paid', 'preparing', 'partially_refunded'].includes(o.status) ? '<button class="btn" data-s="shipped">Mark as shipped…</button>' : ''}${o.status === 'shipped' ? '<button class="btn" data-s="delivered">Mark as delivered</button>' : ''}${['paid', 'preparing'].includes(o.status) && role !== 'staff' ? '<button class="btn ghost" data-cancel>Cancel and refund</button>' : ''}${o.refundedMinor < o.totalMinor && o.status !== 'cancelled' && role !== 'staff' ? '<button class="btn ghost" data-refund>Refund…</button>' : ''}</p></section></div>`,
     bind: r => r.addEventListener('click', e => {
       const el = e.target as HTMLElement;
+      if (el.closest('[data-invoice]')) { void import('./invoice.ts').then(m => m.openInvoice(o)); return; }
       if (el.dataset.s) { const s = el.dataset.s as Order['status']; const tr = s === 'shipped' ? prompt('Tracking number (optional):') || undefined : undefined; act(d => { B.setOrderStatus(d, o.id, s, 'admin', tr); }, `Order marked ${s}.`); }
       if (el.dataset.cancel !== undefined && confirm('Cancel this order, refund it in full and put the fabric back on its rolls?')) act(d => { B.cancelOrder(d, o.id, today(), 'cancelled from the back office', 'admin'); }, 'Order cancelled and refunded.');
       if (el.dataset.refund !== undefined) {

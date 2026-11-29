@@ -31,6 +31,7 @@ export async function tx<T>(fn: (db: DB) => T): Promise<T> {
 export async function resetSandbox() { localStorage.removeItem(KEY); cache = null; }
 export async function publicFromSandbox() { const db = await loadDb(); return publicCatalog(db.products, db.rolls, db.settings.lowStockCm); }
 const publicOrder = (o: Order) => ({ id: o.id, number: o.number, date: o.date, status: o.status, totalMinor: o.totalMinor, vatMinor: o.vatMinor, shippingMinor: o.shippingMinor, discountMinor: o.discountMinor,
+  subtotalMinor: o.subtotalMinor, vatBp: o.vatBp, lang: o.lang, email: o.email, shippingMethod: o.shippingMethod, refundedMinor: o.refundedMinor,
   country: o.country, tracking: o.tracking, lines: o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, unit: l.unit, qty: l.qty, totalMinor: l.totalMinor, unitPriceMinor: l.unitPriceMinor })) });
 export async function priceCart(lines: B.CartLine[]) {
   const db = await loadDb(), r = B.priceLines(db, lines);
@@ -50,6 +51,22 @@ export async function checkout(lines: B.CartLine[], f: CheckoutForm) {
     if (f.marketing) c.marketing = { status: 'opted_in', at: new Date().toISOString(), source: 'checkout_checkbox', wording: f.marketingWording };
     if (!c.name && f.name) c.name = f.name;
     return publicOrder(o);
+  });
+}
+/** A customer creates an account without ordering. Marketing consent only with the box ticked, wording kept. */
+export async function signup(f: { email: string; name: string; country: string; lang: Lang; marketing: boolean; wording: string }) {
+  return tx(db => {
+    const now = new Date().toISOString();
+    let c = db.customers.find(x => x.email.toLowerCase() === f.email.toLowerCase() && !x.deleted);
+    if (!c) {
+      c = { id: B.nextId(db, 'C'), name: f.name, email: f.email, country: f.country, lang: f.lang, currency: 'EUR', createdAt: now.slice(0, 10), account: true,
+        marketing: { status: 'none', at: now, source: 'signup', wording: '' }, source: 'signup', addresses: [] } as DB['customers'][number];
+      db.customers.push(c);
+    }
+    c.account = true; if (!c.name && f.name) c.name = f.name;
+    if (f.marketing) c.marketing = { status: 'opted_in', at: now, source: 'signup_form', wording: f.wording };
+    B.audit(db, f.email, 'account.created', c.id, f.marketing ? 'with marketing consent' : 'no marketing', 'customer');
+    return { name: c.name };
   });
 }
 export async function ordersFor(email: string) {

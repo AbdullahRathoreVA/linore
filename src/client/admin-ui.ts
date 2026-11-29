@@ -40,3 +40,15 @@ export function formData(f: HTMLFormElement) {
   new FormData(f).forEach((v, k) => { if (k in o) (m[k] ||= [o[k]]).push(String(v)); else o[k] = String(v); });
   return { get: (k: string) => o[k] ?? '', all: (k: string) => m[k] || (k in o ? [o[k]] : []), num: (k: string) => Number(o[k] || 0), cents: (k: string) => Math.round(Number(String(o[k] || '0').replace(',', '.')) * 100) };
 }
+
+/** Replace an export button with three: Excel (colourful workbook), PDF (branded print) and CSV. */
+export function exportBtns(btn: Element | null, get: () => { name: string; title: string; rows: (string | number)[][]; sum?: boolean }) {
+  if (!btn) return;
+  const g = document.createElement('span'); g.className = 'exp';
+  g.innerHTML = '<button type="button" class="btn ghost exp-x" data-x>Excel</button><button type="button" class="btn ghost exp-p" data-p>PDF</button><button type="button" class="btn ghost" data-c>CSV</button>';
+  btn.replaceWith(g);
+  const sheet = async () => { const X = await import('./xlsx.ts'), t = get(); return { X, s: X.fromRows(t.name, t.title, t.rows, { sum: t.sum, accent: ['Products', 'Orders', 'Supplier statement', 'Monthly accounts', 'Journal'].indexOf(t.title) }) }; };
+  g.querySelector('[data-x]')!.addEventListener('click', async () => { const { X, s } = await sheet(); X.save(`${s.name}.xlsx`, X.xlsx([s])); });
+  g.querySelector('[data-p]')!.addEventListener('click', async () => { const w = window.open('', '_blank'); const { X, s } = await sheet(); X.printSheet(s, w); });
+  g.querySelector('[data-c]')!.addEventListener('click', () => { const t = get(); download(t.name.endsWith('.csv') ? t.name : `${t.name}.csv`, csv(t.rows)); });
+}

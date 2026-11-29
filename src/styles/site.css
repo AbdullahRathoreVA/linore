@@ -346,3 +346,5 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
   .ev-sw.s1{top:6px;inset-inline-end:auto;inset-inline-start:2%}.ev-sw.s2{top:22px;inset-inline-end:auto;inset-inline-start:36%}.ev-sw.s3{top:4px;inset-inline-end:auto;inset-inline-start:70%}
 }
 @media (prefers-reduced-motion:reduce){.ticker-track,.ev-card,.ev-sw,.ev-shine,.ev-snow,.ev-ribbons path,.dh-hint{animation:none}}
+
+.acc-start .signup{border-top:4px solid var(--garance,#9C3B2A);scroll-margin-top:170px}.acc-start .signup .lead{margin-top:0}.inv-sent{padding:10px 12px;background:var(--ecru);border-inline-start:3px solid #2F7A4A}.inv-sent small{color:var(--chanvre)}

@@ -5,7 +5,7 @@ import { rollsOf, totalFree, stockValue } from '../core/inventory.ts';
 import { sumDays, revenueByChannel, audience, SEGMENTS } from '../core/insights.ts';
 import { unitEconomics, scenario, ASSUMPTIONS, LEARNING_EVENTS_PER_WEEK } from '../core/roas.ts';
 import { LANGS, LANG_LIST, PLANNED } from '../core/i18n.ts';
-import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, csv, download, nameOf, idem, formData, bars, spark } from './admin-ui.ts';
+import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, csv, download, nameOf, idem, formData, bars, spark, exportBtns } from './admin-ui.ts';
 import { act, say, seesCost, type Page, type Role } from './admin.ts';
 
 const monthParam = () => new URLSearchParams(location.hash.split('?')[1]).get('m') || thisMonth();
@@ -54,7 +54,7 @@ ${table([{ h: 'Date' }, { h: 'Type' }, { h: 'Details' }, { h: 'We owe more', r: 
         act(d => { const res = B.recordPayment(d, { supplierId: s.id, date: f.get('date'), amountMinor: f.cents('amount'), method: f.get('method'), ref: f.get('ref'), idemKey: f.get('idem'), note: f.get('note') }, 'admin'); return `Payment recorded. Balance ${eur(res.before)} → ${eur(res.after)}.`; });
       });
       r.querySelector<HTMLFormElement>('[data-credit]')!.addEventListener('submit', e => { e.preventDefault(); const f = formData(e.target as HTMLFormElement); act(d => { B.recordCredit(d, { supplierId: s.id, date: f.get('date'), amountMinor: f.cents('amount'), reason: f.get('reason'), rollId: f.get('roll') || undefined, qty: f.num('cm') || undefined }, 'admin'); }, 'Credit recorded.'); });
-      r.querySelector('[data-csv]')!.addEventListener('click', () => download(`statement-${s.id}${m ? `-${m}` : ''}.csv`, csv([['date', 'type', 'details', 'debit', 'credit', 'balance'], [m ? `${m}-01` : '', 'opening', '', '', '', (st.opening / 100).toFixed(2)], ...st.lines.map(l => [l.date, l.kind, l.memo, (l.debit / 100).toFixed(2), (l.credit / 100).toFixed(2), (l.balance / 100).toFixed(2)])])));
+      exportBtns(r.querySelector('[data-csv]'), () => ({ name: `statement-${s.id}${m ? `-${m}` : ''}.csv`, title: 'Supplier statement', rows: [['date', 'type', 'details', 'debit', 'credit', 'balance'], [m ? `${m}-01` : '', 'opening', '', '', '', (st.opening / 100).toFixed(2)], ...st.lines.map(l => [l.date, l.kind, l.memo, (l.debit / 100).toFixed(2), (l.credit / 100).toFixed(2), (l.balance / 100).toFixed(2)])], sum: true }));
       r.addEventListener('click', e => { const pid = (e.target as HTMLElement).dataset.rev; if (pid) { const why = prompt('Why is this payment being reversed?'); if (why) act(d => { B.reversePayment(d, pid, today(), why, 'admin'); }, 'Payment reversed; both entries stay in the history.'); } });
     } };
 }
@@ -112,8 +112,8 @@ ${line('Shipping charged', r.shippingIncome)}${line('Shipping labels', -r.opex.s
 <details class="panel"><summary>Trial balance (all time)</summary>${table([{ h: 'Account' }, { h: 'Debit', r: true }, { h: 'Credit', r: true }, { h: 'Balance', r: true }], tb.rows.map(x => [`${x.code} ${esc(x.en)}`, eur(x.dr), eur(x.cr), eur(x.balance)]))}<p>${tb.balanced ? pill(`Debits = credits = ${eur(tb.dr)}`, 'ok') : pill('Not balanced', 'bad')}</p></details>`,
     bind: el => {
       el.querySelector('[data-print]')!.addEventListener('click', () => print());
-      el.querySelector('[data-csv]')!.addEventListener('click', () => download(`linore-${m}.csv`, csv([['line', 'eur'], ...Object.entries(r).flatMap(([k, v]) => typeof v === 'number' ? [[k, k.match(/Pct|metres|units|orders|customers|Customers|cancelled/) ? v : (v / 100).toFixed(2)]] : typeof v === 'object' ? Object.entries(v as Record<string, number>).map(([k2, v2]) => [`${k}.${k2}`, (v2 / 100).toFixed(2)]) : [])])));
-      el.querySelector('[data-journal]')!.addEventListener('click', () => download(`linore-journal-${m}.csv`, csv([['date', 'entry', 'kind', 'memo', 'account', 'account_name', 'debit', 'credit', 'party', 'reverses'], ...db.journal.filter(e => e.date.startsWith(m)).flatMap(e => e.lines.map(l => [e.date, e.id, e.kind, e.memo, B.ACCOUNTS[l.a].code, B.ACCOUNTS[l.a].fr, (l.dr / 100).toFixed(2), (l.cr / 100).toFixed(2), l.party || '', e.reverses || '']))])));
+      exportBtns(el.querySelector('[data-csv]'), () => ({ name: `linore-${m}.csv`, title: 'Monthly accounts', rows: [['line', 'eur'], ...Object.entries(r).flatMap(([k, v]) => typeof v === 'number' ? [[k, k.match(/Pct|metres|units|orders|customers|Customers|cancelled/) ? v : (v / 100).toFixed(2)]] : typeof v === 'object' ? Object.entries(v as Record<string, number>).map(([k2, v2]) => [`${k}.${k2}`, (v2 / 100).toFixed(2)]) : [])] }));
+      exportBtns(el.querySelector('[data-journal]'), () => ({ name: `linore-journal-${m}.csv`, title: 'Journal', rows: [['date', 'entry', 'kind', 'memo', 'account', 'account_name', 'debit', 'credit', 'party', 'reverses'], ...db.journal.filter(e => e.date.startsWith(m)).flatMap(e => e.lines.map(l => [e.date, e.id, e.kind, e.memo, B.ACCOUNTS[l.a].code, B.ACCOUNTS[l.a].fr, (l.dr / 100).toFixed(2), (l.cr / 100).toFixed(2), l.party || '', e.reverses || '']))], sum: true }));
     } };
 }
 const CHECK_TEXT: Record<string, string> = { unbalanced: 'Ledger not balanced', negative_stock: 'Rolls with negative length', stock_mismatch: 'Stock value differs from the rolls', missing_invoice: 'Purchases without a kept invoice file', payment_no_ref: 'Payments without a bank reference',
