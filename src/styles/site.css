@@ -111,7 +111,7 @@ p{margin:0 0 1em}a{color:var(--bleu);text-underline-offset:.18em;text-decoration
 .card-price{margin:0;font-weight:600}.card-price .unit,.buy-price .unit{font-weight:400;color:var(--chanvre);font-size:.9em}
 .was{color:var(--chanvre);font-weight:400;font-size:.9em}
 .card-meta{margin:2px 0 8px;font-size:13px;color:var(--chanvre)}
-.selvedge{display:flex;align-items:center;gap:8px;margin:auto 0 0;padding-top:8px;border-top:1px dashed var(--toile);font:500 11px/1.35 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--chanvre)}
+.selvedge{display:flex;align-items:center;gap:8px;margin:auto 0 0;padding-top:8px;border-top:1px dashed var(--toile);font:500 12px/1.35 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--chanvre)}
 :lang(ar) .selvedge{letter-spacing:0}
 .selvedge .dots{display:flex;gap:3px;flex:none}.selvedge i{width:8px;height:8px;border-radius:50%;background:var(--c);border:1px solid rgba(34,30,26,.25)}
 .heart{position:absolute;top:8px;inset-inline-end:8px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,253,248,.9);color:var(--encre);cursor:pointer}
@@ -348,3 +348,19 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
 @media (prefers-reduced-motion:reduce){.ticker-track,.ev-card,.ev-sw,.ev-shine,.ev-snow,.ev-ribbons path,.dh-hint{animation:none}}
 
 .acc-start .signup{border-top:4px solid var(--garance,#9C3B2A);scroll-margin-top:170px}.acc-start .signup .lead{margin-top:0}.inv-sent{padding:10px 12px;background:var(--ecru);border-inline-start:3px solid #2F7A4A}.inv-sent small{color:var(--chanvre)}
+
+@media(max-width:719px){.consent{inset-inline:8px;bottom:8px;padding:12px 14px}.consent h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.consent p{margin:0 0 8px;font-size:13px;line-height:1.4}.consent .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.consent .row .btn{min-height:42px;padding:0 10px;font-size:14px}.consent details{margin-top:6px;font-size:13px}}
+.main-img{--sa:1}
+@media(max-width:959px){.pdp .main-img{aspect-ratio:5/4;--sa:1.25}}
+.main-img.show3d.live3d::before{width:calc(67.2% / var(--sa) + 9%)}
+.card-media img,.tile img,.materials img{outline:1px solid rgba(34,30,26,.08);outline-offset:-1px}
+
+[data-app-root]{min-height:72vh}
+@media(max-width:719px){body.cc-open .concierge-launch{visibility:hidden}body.has-buybar .consent{bottom:calc(80px + env(safe-area-inset-bottom))}}
+
+/* home: swipeable selection under the hero */
+.picks-band{padding-block:6px 10px}.picks-band .section-head{margin-bottom:10px}
+.picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,44%);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding-bottom:10px;scrollbar-width:thin}
+.picks>div{scroll-snap-align:start;display:flex}.picks .card{width:100%}
+@media(min-width:720px){.picks{grid-auto-columns:minmax(220px,23%)}}
+@media(min-width:1200px){.picks{grid-auto-columns:minmax(220px,19%)}}

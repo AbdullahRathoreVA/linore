@@ -53,3 +53,12 @@ only understands what its vocabulary covers, 3D is illustrative.
 consent: (1) find a fabric for a summer dress under €15/m, (2) work out how much for curtains, (3) buy 2.5 m as a guest,
 (4) ask the assistant a question. Measure task success, time, and errors; ask the System Usability Scale; note every
 hesitation. Fix, then repeat with 5 new people. No payment taken; results recorded in this file.
+
+## Shopper scroll test (live site), 30 Nov 2026
+`tests/scroll.mjs` with the criteria fixed in `tests/SCROLL.md`, phone (iPhone 13 size) and laptop (1366 x 768), real GPU (Intel Iris Xe via ANGLE).
+First run found: poster and consent banner stacked; consent banner covering a third of the phone screen and the buy bar; basket waiting for the
+682 KB simulated back office ("..." for over a second); product name and price below the fold on phones; layout shift 0.32 / 0.41 on basket
+and checkout; white fabrics invisible on cards; 11 px selvedge text. All fixed. After: no console errors, no broken images, no sideways scroll,
+layout shift at most 0.017, no long task on phones, one start-up task of about 110 ms on laptops; the advisor answered a French question
+with 3 real fabrics on both devices. Note: from this PC, Chrome sometimes gets connection resets to workers.dev while curl and the app's
+browser do not; the test retries page loads.

@@ -220,4 +220,6 @@ export default {
   'su.why': 'Track your orders, find your invoices, keep your favourite fabrics and reorder in one tap.',
   'su.go': 'Create my account',
   'su.ok': 'Welcome, {n}! Your account is ready.',
+  'tick.ship': 'Delivery in France in {d} working days, from {p}',
+  'home.picks': 'This week’s selection',
 };

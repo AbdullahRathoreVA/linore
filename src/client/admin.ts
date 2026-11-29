@@ -10,20 +10,21 @@ import { swatchSvg } from '../core/swatch.ts';
 import { MARKETS } from '../config/markets.ts';
 import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, checks, spark, csv, download, nameOf, formData, exportBtns } from './admin-ui.ts';
 import { financeRoutes } from './admin-finance.ts';
+import { chats } from './admin-chats.ts';
 
 export type Role = 'owner' | 'operations' | 'staff';
 export type Page = { title: string; html: string; bind?: (root: HTMLElement) => void };
 export type Route = (db: DB, role: Role, arg: string) => Page | Promise<Page>;
 const MODS: [string, string, string][] = [
   ['', 'Overview', 'Today'], ['products', 'Products', 'Catalogue'], ['product/new', 'Add product', 'Catalogue'], ['collections', 'Categories and collections', 'Catalogue'], ['inventory', 'Inventory', 'Catalogue'],
-  ['orders', 'Orders', 'Sales'], ['customers', 'Customers (CRM)', 'Sales'],
+  ['orders', 'Orders', 'Sales'], ['customers', 'Customers (CRM)', 'Sales'], ['chats', 'AI chats', 'Sales'],
   ['suppliers', 'Suppliers', 'Money'], ['purchases', 'Purchases', 'Money'], ['accounts', 'Monthly accounts', 'Money'], ['settle', 'Settlements and month close', 'Money'], ['expenses', 'Expenses', 'Money'], ['reports', 'Reports', 'Money'],
   ['website', 'Website', 'Digital'], ['marketing', 'E-mail and social', 'Digital'], ['meta', 'Meta Ads', 'Digital'], ['analytics', 'Visitors and analytics', 'Digital'], ['search', 'SEO and GEO', 'Digital'], ['translations', 'Translations', 'Digital'],
   ['ai', 'AI and approvals', 'System'], ['settings', 'Settings', 'System'], ['security', 'Security and audit log', 'System'],
 ];
 const ACCESS: Record<Role, string[]> = {
   owner: MODS.map(m => m[0]),
-  operations: ['', 'products', 'product/new', 'collections', 'inventory', 'orders', 'customers', 'suppliers', 'purchases', 'accounts', 'settle', 'expenses', 'reports', 'ai'],
+  operations: ['', 'products', 'product/new', 'collections', 'inventory', 'orders', 'customers', 'chats', 'suppliers', 'purchases', 'accounts', 'settle', 'expenses', 'reports', 'ai'],
   staff: ['', 'orders', 'inventory'],
 };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Owner · IT and digital', operations: 'Operations · stock, suppliers, accounts', staff: 'Staff · orders and stock' };
@@ -43,7 +44,7 @@ export async function act(fn: (db: DB) => void | string, ok = 'Saved.') {
 // ---------- routes ----------
 const routes: Record<string, Route> = {
   '': overview, products: productList, 'product/new': (db, role) => productEdit(db, role, ''), product: productEdit, collections, inventory, orders, order: orderDetail, customers, customer: customerDetail,
-  website, settings, security, ...financeRoutes,
+  chats: db => chats(db), website, settings, security, ...financeRoutes,
 };
 async function render() {
   const s = session();

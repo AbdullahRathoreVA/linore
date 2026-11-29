@@ -220,4 +220,6 @@ export default {
   'su.why': 'Bestellungen verfolgen, Rechnungen abrufen, Lieblingsstoffe merken und mit einem Tipp nachbestellen.',
   'su.go': 'Konto erstellen',
   'su.ok': 'Willkommen, {n}! Ihr Konto ist bereit.',
+  'tick.ship': 'Lieferung in Frankreich in {d} Werktagen, ab {p}',
+  'home.picks': 'Die Auswahl der Woche',
 };

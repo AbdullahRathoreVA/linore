@@ -220,4 +220,6 @@ export default {
   'su.why': 'Sigue tus pedidos, encuentra tus facturas, guarda tus telas favoritas y repite en un toque.',
   'su.go': 'Crear mi cuenta',
   'su.ok': '¡Hola, {n}! Tu cuenta está lista.',
+  'tick.ship': 'Envío en Francia en {d} días laborables, desde {p}',
+  'home.picks': 'La selección del momento',
 };

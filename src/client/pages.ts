@@ -30,8 +30,19 @@ const checkoutHref = () => `/${lang()}/${{ fr: 'commande', en: 'checkout', es: '
 async function cartPage(t: T) {
   const cat = await catalog(), lines = cart.all();
   if (!lines.length) { root().innerHTML = `<p>${esc(t('cart.empty'))}</p><p><a class="btn btn-primary" href="/${lang()}/">${esc(t('cart.continue'))}</a></p>`; return; }
+  const { lineTotal } = await import('../core/money.ts');
+  const quick = { ok: true, subtotalMinor: 0, lines: lines.map(l => {
+    const p = cat.products.find(x => x.id === l.productId), v = p?.variants.find(x => x.id === l.variantId);
+    if (!p || !v) return { totalMinor: 0, error: 'gone' };
+    const error = v.stock === 'out' ? 'out' : p.unit === 'm' && !l.split && l.qty > v.maxCm ? 'no_continuous' : undefined;
+    return { totalMinor: lineTotal(p.priceMinor, p.unit, l.qty), error };
+  }) } as { ok: boolean; subtotalMinor: number; lines: { totalMinor: number; error?: string }[] };
+  quick.subtotalMinor = quick.lines.reduce((a, x) => a + x.totalMinor, 0); quick.ok = quick.lines.every(x => !x.error);
+  draw(quick);
   const { priceCart } = await import('./backend.js' as string);
-  const priced = await priceCart(lines);
+  const real = await priceCart(lines);
+  if (JSON.stringify(real.lines.map((x: { totalMinor: number; error?: string }) => [x.totalMinor, x.error || ''])) !== JSON.stringify(quick.lines.map(x => [x.totalMinor, x.error || ''])) || real.ok !== quick.ok) draw(real);
+  function draw(priced: { ok: boolean; subtotalMinor: number; lines: { totalMinor: number; error?: string }[] }) {
   const rows = lines.map((l, i) => {
     const p = cat.products.find(x => x.id === l.productId), v = p?.variants.find(x => x.id === l.variantId), pr = priced.lines[i];
     if (!p || !v) return `<div class="line"><span></span><p>${esc(t('cart.changed', { msg: l.productId }))}</p><button class="icon-btn" data-rm="${i}" aria-label="${esc(t('remove'))}">✕</button></div>`;
@@ -51,6 +62,7 @@ async function cartPage(t: T) {
     cart.save(ls); cartPage(t);
   }));
   refreshPrices();
+  }
 }
 
 // ---------- checkout ----------

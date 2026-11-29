@@ -1,42 +1,42 @@
 {
- "at": "2026-11-29T18:42:06.147Z",
+ "at": "2026-11-29T18:58:16.964Z",
  "passed": 33,
  "total": 33,
  "results": [
   {
    "name": "1 Beginner (FR desktop): home → filter → product → length → basket → guest checkout → order in admin",
    "ok": true,
-   "ms": 5385,
+   "ms": 4333,
    "notes": "order LN-2611-0188, 8 sage fabrics"
   },
   {
    "name": "Owner sign-in and order visible in the back office (scenario C)",
    "ok": true,
-   "ms": 896,
+   "ms": 883,
    "notes": "LN-2611-0188"
   },
   {
    "name": "A Add a fabric, publish it, check the shop never shows its cost",
    "ok": true,
-   "ms": 436,
+   "ms": 406,
    "notes": "lin-test-e2e"
   },
   {
    "name": "B Record a multi-roll purchase, receive it, supplier balance rises",
    "ok": true,
-   "ms": 262,
+   "ms": 282,
    "notes": "€420.92 → €703.16"
   },
   {
    "name": "D/E Partial payment, then settle the balance to zero with history kept",
    "ok": true,
-   "ms": 247,
+   "ms": 245,
    "notes": "Payment recorded. Balance €703.16 → €603.16. … 22 payment rows kept"
   },
   {
    "name": "F Monthly report reconciles (ledger, stock, suppliers)",
    "ok": true,
-   "ms": 132,
+   "ms": 113,
    "notes": "balanced"
   },
   {
@@ -48,152 +48,152 @@
   {
    "name": "J Meta Ads: break-even shown, nothing can be launched",
    "ok": true,
-   "ms": 29,
+   "ms": 54,
    "notes": "preparation only"
   },
   {
    "name": "G Analytics shows this visit with consent and its channel",
    "ok": true,
-   "ms": 20,
+   "ms": 18,
    "notes": "12 live events"
   },
   {
    "name": "2 Summer-dress shopper searches in English",
    "ok": true,
-   "ms": 358,
+   "ms": 359,
    "notes": "Printed viscose ‘Summer garden’ | Cotton jersey ‘Breton stripe’ | Linen viscose ‘Breeze’"
   },
   {
    "name": "4 Curtains: calculator gives 11.20 m and adds it to the basket on request",
    "ok": true,
-   "ms": 640,
+   "ms": 630,
    "notes": "11,2 m"
   },
   {
    "name": "6 Switching language keeps the basket",
    "ok": true,
-   "ms": 543,
+   "ms": 564,
    "notes": "basket 1 lines in EN"
   },
   {
    "name": "7 Concierge: grounded advice in English, refuses internal data in French",
    "ok": true,
-   "ms": 936,
+   "ms": 947,
    "notes": "Cotton double gauze ‘Confetti’ | Cotton jersey ‘Breton stripe’ | Cotton lawn ‘Feather’"
   },
   {
    "name": "8 Photo search runs in the browser",
    "ok": true,
-   "ms": 376,
+   "ms": 473,
    "notes": "8 visually similar fabrics"
   },
   {
    "name": "9 3D studio renders (or falls back) without blocking the page",
    "ok": true,
-   "ms": 2262,
+   "ms": 2181,
    "notes": "WebGL live"
   },
   {
    "name": "10 Root page picks the visitor language without trapping anyone",
    "ok": true,
-   "ms": 6091,
+   "ms": 6117,
    "notes": "de-DE → /de/, ja-JP → /ar/"
   },
   {
    "name": "3 Instagram ad visitor on a phone: product page, no sideways scroll, buy bar",
    "ok": true,
-   "ms": 3989,
+   "ms": 3897,
    "notes": "buy bar shown while the main button is off screen"
   },
   {
    "name": "5 Arabic on a phone: right-to-left, search in Arabic",
    "ok": true,
-   "ms": 1969,
+   "ms": 2065,
    "notes": "5 results"
   },
   {
    "name": "Layout at 320px has no sideways scroll",
    "ok": true,
-   "ms": 3059,
+   "ms": 2990,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 360px has no sideways scroll",
    "ok": true,
-   "ms": 3024,
+   "ms": 3048,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 390px has no sideways scroll",
    "ok": true,
-   "ms": 3026,
+   "ms": 3125,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 430px has no sideways scroll",
    "ok": true,
-   "ms": 3130,
+   "ms": 3002,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 768px has no sideways scroll",
    "ok": true,
-   "ms": 2995,
+   "ms": 3214,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 1024px has no sideways scroll",
    "ok": true,
-   "ms": 3058,
+   "ms": 3102,
    "notes": "4 pages"
   },
   {
    "name": "Layout at 1440px has no sideways scroll",
    "ok": true,
-   "ms": 3107,
+   "ms": 3111,
    "notes": "4 pages"
   },
   {
    "name": "Accessibility (axe) /fr/",
    "ok": true,
-   "ms": 835,
+   "ms": 1094,
    "notes": "no violations"
   },
   {
    "name": "Accessibility (axe) /fr/tissus/",
    "ok": true,
-   "ms": 1074,
+   "ms": 1021,
    "notes": "no violations"
   },
   {
    "name": "Accessibility (axe) /fr/tissu/lin-lave-dune/",
    "ok": true,
-   "ms": 698,
+   "ms": 709,
    "notes": "no violations"
   },
   {
    "name": "Accessibility (axe) /fr/calculateur/",
    "ok": true,
-   "ms": 582,
+   "ms": 531,
    "notes": "no violations"
   },
   {
    "name": "Accessibility (axe) /ar/",
    "ok": true,
-   "ms": 1612,
+   "ms": 1732,
    "notes": "no violations"
   },
   {
    "name": "Accessibility (axe) /en/help/",
    "ok": true,
-   "ms": 512,
+   "ms": 506,
    "notes": "no violations"
   },
   {
    "name": "Home page web vitals (local lab, unthrottled)",
    "ok": true,
-   "ms": 1872,
-   "notes": "LCP 172 ms, CLS 0"
+   "ms": 1922,
+   "notes": "LCP 192 ms, CLS 0"
   },
   {
    "name": "Page errors during the owner journey",

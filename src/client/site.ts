@@ -129,10 +129,10 @@ async function consentBanner(force = false) {
     const a = k === 'accept' ? true : k === 'reject' ? false : $<HTMLInputElement>('[data-k=analytics]', el)!.checked;
     const m = k === 'accept' ? true : k === 'reject' ? false : $<HTMLInputElement>('[data-k=marketing]', el)!.checked;
     consent.set({ v: 1, analytics: a, marketing: m, at: new Date().toISOString() });
-    el.remove();
+    el.remove(); document.body.classList.remove('cc-open'); document.dispatchEvent(new Event('linore:consent'));
     if (a) track('page_view', {}, document.title);
   });
-  document.body.append(el);
+  document.body.append(el); document.body.classList.add('cc-open');
 }
 document.addEventListener('click', e => { if ((e.target as Element).closest('[data-open-consent]')) consentBanner(true); });
 // ---------- newsletter ----------
@@ -153,7 +153,9 @@ header(); counts(); suggest(); newsletter(); suggestLanguage(); applyCurrency();
 import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) void m.hero(h); });
 if (new URLSearchParams(location.search).has('event') || ((page === 'home' || page === 'listing') && !sessionStorage.getItem('linore.ev'))) {
   const go = () => setTimeout(() => import('./poster.ts').then(m => m.show()), 700);
-  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  // one overlay at a time: the poster waits until the privacy choice has been made
+  const ready = () => { if (consent.asked()) go(); else document.addEventListener('linore:consent', go, { once: true }); };
+  if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
 }
 if (consent.get().analytics) track('page_view', {}, document.title);
 $('[data-concierge]')?.addEventListener('click', async () => (await import('./concierge-ui.js' as string)).open());

@@ -6,6 +6,7 @@ import { family, FAMILY_SWATCH } from '../core/colour.ts';
 import { weightClass } from '../core/catalog.ts';
 import { path, seg, MAT_SLUG, USE_SLUG, MATERIALS, USES, type RouteKey } from '../config/routes.ts';
 import { BRAND } from '../config/brand.ts';
+import { MARKETS } from '../config/markets.ts';
 import { horizontal, LIGHT, flower } from '../core/logo.ts';
 import { GUIDES, type Guide } from '../data/guides.ts';
 import { PROJECTS } from '../core/calculator.ts';
@@ -84,7 +85,9 @@ function ticker(c: Ctx): string {
   const ev = ([['blackfriday', t('tick.bf', { p: disc }), path(l, 'collections', 'black-friday')], ['christmas', t('tick.xmas'), path(l, 'collections', 'fetes')],
     ['sales', t('tick.sales'), path(l, 'fabrics')], ['spring', t('tick.spring'), path(l, 'fabrics')]] as const)
     .map(([id, s, href]) => `<a class="tick-item ev" data-ev="${id}" href="${href}" hidden>${esc(s)}</a>`).join('');
-  const items = `${ev}${c.mode === 'demo' ? `<span class="tick-item">${esc(t('demo'))}</span>` : ''}${[1, 2, 3, 4].map(i => `<span class="tick-item">${esc(t(`promise.${i}`))}</span>`).join('')}<span class="tick-item">${esc(t('tick.lina'))}</span>`;
+  const fr = MARKETS.find(m => m.country === 'FR')!, cheap = fr.methods.reduce((a, b) => (a.minor <= b.minor ? a : b));
+  const shipLine = `<span class="tick-item">${esc(t('tick.ship', { d: `${cheap.days[0]}–${cheap.days[1]}`, p: money(cheap.minor, 'EUR', intl(l)) }))}</span>`;
+  const items = `${ev}${shipLine}${c.mode === 'demo' ? `<span class="tick-item">${esc(t('demo'))}</span>` : ''}${[1, 2, 3, 4].map(i => `<span class="tick-item">${esc(t(`promise.${i}`))}</span>`).join('')}<span class="tick-item">${esc(t('tick.lina'))}</span>`;
   return `<div class="ticker" role="region" aria-label="${esc(t('tick.label'))}"><div class="ticker-track"><div class="tick-set">${items}</div><div class="tick-set" aria-hidden="true">${items.replace(/<a /g, '<a tabindex="-1" ')}</div></div><button type="button" class="tick-pause" aria-pressed="false" aria-label="${esc(t('tick.pause'))}"><i></i></button></div>`;
 }
 function header(m: PageMeta, c: Ctx): string {
@@ -157,6 +160,13 @@ function drapeHero(c: Ctx): string {
 <div class="dh-tag"><button type="button" class="dh-btn" data-dh-prev aria-label="${esc(t('hero.prev'))}">‹</button><a class="dh-info" href="${c.productPath(p0, l)}">${info(p0)}</a><button type="button" class="dh-btn" data-dh-next aria-label="${esc(t('hero.next'))}">›</button></div>
 <template data-dh-items>${ps.map(p => `<span data-href="${c.productPath(p, l)}" data-src="${swatchUrl(vOf(p).id)}" data-sheen="${Math.min(1, (p.sheen || 0) / 3).toFixed(2)}"${p.material === 'velvet' ? ' data-velvet' : ''}>${info(p)}</span>`).join('')}</template></div>`;
 }
+function picksRow(c: Ctx): string {
+  const sale = c.products.filter(p => p.compareAtMinor && p.compareAtMinor > p.priceMinor && p.status === 'published');
+  const more = ['sat-gala', 'vel-opera', 'soie-aube', 'jer-mariniere', 'vel-sillon', 'cot-prairie', 'lai-refuge', 'jac-losange'].map(id => c.products.find(p => p.id === id)).filter((p): p is ProductPublic => !!p && !sale.includes(p));
+  const ps = [...sale, ...more].slice(0, 10);
+  return `<section class="picks-band" aria-labelledby="picks-h"><div class="wrap section-head"><h2 id="picks-h">${esc(c.t('home.picks'))}</h2><a class="more" href="${path(c.lang, 'fabrics')}">${esc(c.t('all'))}</a></div>
+<div class="picks wrap" role="list">${ps.map((p, i) => `<div role="listitem">${card(p, c, { eager: i < 2 })}</div>`).join('')}</div></section>`;
+}
 export function home(c: Ctx, alternates: PageMeta['alternates']): string {
   const l = c.lang, t = c.t, ps = c.products;
   const newIn = ps.filter(p => p.isNew).slice(0, 8);
@@ -169,6 +179,7 @@ export function home(c: Ctx, alternates: PageMeta['alternates']): string {
 <p class="cta-row"><a class="btn btn-primary" href="${path(l, 'fabrics')}">${esc(t('hero.cta'))}</a><a class="btn btn-ghost" href="#finder">${esc(t('hero.cta2'))}</a></p></div>
 ${drapeHero(c)}
 </section>
+${picksRow(c)}
 <ul class="promise wrap ruler" role="list">${[1, 2, 3, 4].map(i => `<li>${icon(['selvedge', 'scissors', 'calc', 'cube'][i - 1])}<span>${esc(t(`promise.${i}`))}</span></li>`).join('')}</ul>
 <section class="wrap section"><div class="section-head"><h2>${esc(t('home.projects'))}</h2><p>${esc(t('home.projects.sub'))}</p></div>
 <ul class="tiles" role="list">${projects.map(u => `<li><a class="tile" href="${path(l, 'projects', USE_SLUG[u][l])}"><img src="${swatchUrl(projImg[u])}" alt="" width="400" height="400" loading="lazy"><span>${esc(t(`use.${u}`))}</span></a></li>`).join('')}</ul></section>

@@ -220,4 +220,6 @@ export default {
   'su.why': 'Suivez vos commandes, retrouvez vos factures, gardez vos tissus favoris et recommandez en un geste.',
   'su.go': 'Créer mon compte',
   'su.ok': 'Bienvenue, {n} ! Votre compte est prêt.',
+  'tick.ship': 'Livraison en France en {d} jours ouvrés, dès {p}',
+  'home.picks': 'La sélection du moment',
 };

@@ -220,4 +220,6 @@ export default {
   'su.why': 'Segui i tuoi ordini, ritrova le fatture, salva i tessuti preferiti e riordina con un tocco.',
   'su.go': 'Crea il mio account',
   'su.ok': 'Benvenuto/a, {n}! Il tuo account è pronto.',
+  'tick.ship': 'Consegna in Francia in {d} giorni lavorativi, da {p}',
+  'home.picks': 'La selezione del momento',
 };

@@ -27,6 +27,7 @@ export const cart = {
     const lines = cart.all(), ex = lines.find(x => x.variantId === l.variantId && !!x.split === !!l.split);
     if (ex) ex.qty += l.qty; else lines.push(l);
     cart.save(lines);
+    setTimeout(() => { void import('./backend.js' as string).then(b => b.loadDb()).catch(() => {}); }, 300);
   },
   count: () => cart.all().length,
   clear() { cart.save([]); },
