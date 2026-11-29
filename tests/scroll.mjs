@@ -69,7 +69,7 @@ async function journey(name, ctxOpts) {
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   }
   // 5. add to basket, basket, checkout first screen
-  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
+  await page.mouse.wheel(0, 1600); await page.waitForTimeout(1000);
   const bar = await page.$('[data-buybar]:not([hidden]) [data-buybar-add]');
   if (bar) await bar.click().catch(() => {}); else await page.click('form[data-buy] [data-add], form[data-buy] button[type=submit]').catch(() => {});
   await page.waitForTimeout(800); r.added = await page.evaluate(() => JSON.parse(localStorage.getItem('linore.cart') || '[]').length);

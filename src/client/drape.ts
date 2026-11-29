@@ -51,6 +51,9 @@ export async function drape(canvas: HTMLCanvasElement, o: DrapeOpts): Promise<Dr
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = gl.createProgram()!; gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  // let the GPU driver compile in the background where it can, instead of freezing the page
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  if (par) for (let i = 0; i < 120 && !gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR); i++) await new Promise(r => requestAnimationFrame(r));
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('drape: 3D off', gl.getProgramInfoLog(prog)); return null; }
   gl.useProgram(prog);
   const U = (n: string) => gl.getUniformLocation(prog, n);

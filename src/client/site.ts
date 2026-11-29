@@ -150,7 +150,7 @@ function newsletter() {
 // ---------- start ----------
 header(); counts(); suggest(); newsletter(); suggestLanguage(); applyCurrency(); consentBanner();
 // motion: ticker everywhere, 3D fabric on the home page, tilting cards, seasonal poster once per visit
-import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) void m.hero(h); });
+import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) { const go3d = () => void m.hero(h); if ('requestIdleCallback' in window) requestIdleCallback(go3d, { timeout: 1500 }); else setTimeout(go3d, 300); } });
 if (new URLSearchParams(location.search).has('event') || ((page === 'home' || page === 'listing') && !sessionStorage.getItem('linore.ev'))) {
   const go = () => setTimeout(() => import('./poster.ts').then(m => m.show()), 700);
   // one overlay at a time: the poster waits until the privacy choice has been made
