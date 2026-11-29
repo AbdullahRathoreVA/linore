@@ -186,6 +186,32 @@ function newsletter() {
 header(); counts(); suggest(); newsletter(); suggestLanguage(); applyCurrency(); consentBanner();
 // motion: ticker everywhere, 3D fabric on the home page, tilting cards, seasonal poster once per visit
 import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) { const go3d = () => void m.hero(h); if ('requestIdleCallback' in window) requestIdleCallback(go3d, { timeout: 1500 }); else setTimeout(go3d, 300); } });
+// countdown card (Trendify style): after the big card and the privacy question, on every page, until closed
+function startTimer() {
+  const el = evNow && !noPoster ? document.querySelector<HTMLElement>(`.ev-timer[data-ev="${CSS.escape(evNow)}"]`) : null;
+  if (!el || document.cookie.includes('linore_noev=1') || sessionStorage.getItem('linore.evt') === evNow) return;
+  const end = Date.parse(el.dataset.deadline || '');
+  if (!(end > Date.now())) return;
+  const go = () => {
+    if (posterOpen) { document.addEventListener('linore:poster-closed', go, { once: true }); return; }
+    if (!consent.asked()) { document.addEventListener('linore:consent', go, { once: true }); return; }
+    const box = (k: string) => el.querySelector<HTMLElement>(`[data-${k}]`)!, D = box('d'), H = box('h'), M = box('m'), S = box('s');
+    let iv = 0;
+    const stop = () => { clearInterval(iv); el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 300); document.body.classList.remove('has-timer'); };
+    const tick = () => { const left = Math.floor((end - Date.now()) / 1000); if (left <= 0) return stop(); const p2 = (n: number) => String(n).padStart(2, '0'); D.textContent = p2(Math.floor(left / 86400)); H.textContent = p2(Math.floor(left / 3600) % 24); M.textContent = p2(Math.floor(left / 60) % 60); S.textContent = p2(left % 60); };
+    tick(); iv = window.setInterval(() => { if (!document.hidden) tick(); }, 1000);
+    el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); document.body.classList.add('has-timer');
+    el.querySelector('[data-evt-close]')!.addEventListener('click', () => { sessionStorage.setItem('linore.evt', evNow || ''); stop(); });
+  };
+  go();
+}
+startTimer();
+// festive particles: snow at Christmas, gold dust for Black Friday (skipped for reduced motion and in tests)
+const fest = document.documentElement.className.match(/\bev-(christmas|blackfriday)\b/)?.[1] as 'christmas' | 'blackfriday' | undefined;
+if (fest && !document.cookie.includes('linore_noev=1')) {
+  const run = () => import('./festive.ts').then(m => m.festive(fest));
+  if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2000 }); else setTimeout(run, 800);
+}
 if (consent.get().analytics) track('page_view', {}, document.title);
 $('[data-concierge]')?.addEventListener('click', async () => (await import('./concierge-ui.js' as string)).open());
 if ($('[data-filters]')) import('./listing.js' as string).then(m => m.init());

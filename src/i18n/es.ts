@@ -225,4 +225,11 @@ export default {
   'c.photo': 'Enviar una foto',
   'c.photoAsk': 'Encuéntrame una tela como la de esta foto',
   'c.photoLocal': 'Estas son las telas más parecidas en color y estampado:',
+  'tm.bf': 'Black Friday: hasta −{p} %',
+  'tm.ends': 'Termina en:',
+  'tm.xmas': 'Entrega en Francia antes de Navidad: pide antes del {d}.',
+  'tm.d': 'días',
+  'tm.h': 'h',
+  'tm.m': 'min',
+  'tm.s': 's',
 };

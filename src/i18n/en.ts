@@ -225,4 +225,11 @@ export default {
   'c.photo': 'Send a photo',
   'c.photoAsk': 'Find me a fabric like the one in this photo',
   'c.photoLocal': 'Here are the fabrics closest in colour and pattern:',
+  'tm.bf': 'Black Friday: up to −{p}%',
+  'tm.ends': 'Ends in:',
+  'tm.xmas': 'Delivery in France before Christmas: order by {d}.',
+  'tm.d': 'days',
+  'tm.h': 'hrs',
+  'tm.m': 'min',
+  'tm.s': 'sec',
 };

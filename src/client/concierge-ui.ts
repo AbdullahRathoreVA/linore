@@ -7,7 +7,18 @@ import { answer, type Memory } from '../core/concierge.ts';
 import { makeT } from '../core/i18n.ts';
 import type { Lang, ProductPublic } from '../core/types.ts';
 
-let panel: HTMLElement | null = null, mem: Memory = { uses: [], materials: [] };
+let panel: HTMLElement | null = null, building = false, mem: Memory = { uses: [], materials: [] };
+// On phones the panel follows the visible screen (above the keyboard), so its header and close button never slide away.
+const phone = () => innerWidth < 720;
+function fit() {
+  const vv = window.visualViewport;
+  if (!panel || panel.hidden || !phone() || !vv) return;
+  panel.style.top = `${vv.offsetTop}px`; panel.style.height = `${vv.height}px`; panel.style.bottom = 'auto';
+  const log = panel.querySelector('.cg-log'); if (log) log.scrollTop = log.scrollHeight;
+}
+function show() { if (!panel) return; panel.hidden = false; document.documentElement.classList.add('cg-open'); fit(); }
+function hide() { if (!panel) return; panel.hidden = true; document.documentElement.classList.remove('cg-open'); panel.style.top = panel.style.height = panel.style.bottom = ''; (document.querySelector('[data-concierge]') as HTMLElement | null)?.focus(); }
+window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
 const history: { role: 'user' | 'assistant'; content: string }[] = [];
 const dicts = new Map<string, Record<string, string>>();
 async function trFor(l: Lang) {
@@ -29,11 +40,13 @@ async function ai(q: string, extra: { image?: string; candidates?: string[] } = 
 }
 
 export async function open() {
-  if (panel) { panel.hidden = false; panel.querySelector<HTMLInputElement>('#cg-in')?.focus(); return; }
-  const t = await loadT();
-  for (const l of ['fr', 'en', 'es', 'de', 'it', 'ar'] as Lang[]) await trFor(l);
-  const tr = (l: Lang, k: string, v?: Record<string, string | number>) => makeT(dicts.get(l)!, dicts.get('fr')!)(k, v);
-  const cat = await catalog();
+  if (panel) { show(); if (!phone()) panel.querySelector<HTMLInputElement>('#cg-in')?.focus(); return; }
+  if (building) return;
+  building = true;
+  // only this page's language before showing; the other five load in the background for answers in other languages
+  const [t, cat] = await Promise.all([loadT(), catalog(), trFor(lang())]);
+  void Promise.all((['fr', 'en', 'es', 'de', 'it', 'ar'] as Lang[]).map(l => trFor(l).catch(() => null)));
+  const tr = (l: Lang, k: string, v?: Record<string, string | number>) => makeT(dicts.get(l) || dicts.get(lang()) || dicts.get('fr')!, dicts.get('fr')!)(k, v);
   panel = document.createElement('section');
   panel.className = 'cg'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'cg-title');
   panel.innerHTML = `<header class="cg-head"><span class="cg-avatar" aria-hidden="true">L</span><div><h2 id="cg-title">${esc(t('c.title'))}</h2><p>${esc(t('c.badge'))}</p></div><button type="button" class="icon-btn" data-close aria-label="${esc(t('close'))}">✕</button></header>
@@ -142,10 +155,11 @@ export async function open() {
   });
   chips.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (b) { chips.innerHTML = ''; ask(b.textContent || ''); } });
   form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); if (q) { input.value = ''; chips.innerHTML = ''; ask(q); } });
-  const close = () => { panel!.hidden = true; (document.querySelector('[data-concierge]') as HTMLElement)?.focus(); };
+  const close = () => hide();
   panel.querySelector('[data-close]')!.addEventListener('click', close);
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   say(`<p>${esc(t('c.hello'))}</p>`, 'bot');
   setChips([t('c.chip1'), t('c.chip2'), t('c.chip3'), t('c.chip4')]);
+  show(); building = false;
   if (matchMedia('(hover: hover)').matches) input.focus();
 }

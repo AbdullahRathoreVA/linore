@@ -143,28 +143,40 @@ function posters(c: Ctx): string {
   const ps = c.products.filter(p => p.status === 'published' && p.material !== 'notions');
   const sale = ps.filter(p => p.compareAtMinor && p.compareAtMinor > p.priceMinor);
   const pct = Math.max(0, ...sale.map(p => Math.round((1 - p.priceMinor / p.compareAtMinor!) * 100)));
-  const pick: Record<string, ProductPublic[]> = { blackfriday: sale, christmas: ps.filter(p => p.collections.includes('fetes') || /velvet|satin|wool/.test(p.material)), sales: sale.length ? sale : ps.filter(p => p.isNew), spring: ps.filter(p => /linen|cotton/.test(p.material)) };
+  const pick: Record<string, ProductPublic[]> = { blackfriday: sale, christmas: ['vel-opera', 'sat-gala', 'lai-refuge', 'vel-salon', 'soie-aube'].map(id => ps.find(p => p.id === id)).filter((p): p is ProductPublic => !!p), sales: sale.length ? sale : ps.filter(p => p.isNew), spring: ps.filter(p => /linen|cotton/.test(p.material)) };
   const coll: Record<string, string | null> = { blackfriday: 'black-friday', christmas: 'fetes', sales: null, spring: null };
+  // Christmas: last order day for delivery in France by 23 December (slowest French method + 1 day to cut and pack)
+  const workBack = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); for (let k = n; k > 0;) { d.setUTCDate(d.getUTCDate() - 1); if (d.getUTCDay() % 6) k--; } return d.toISOString().slice(0, 10); };
+  const frMax = Math.max(...(MARKETS.find(m => m.country === 'FR')?.methods.map(x => x.days[1]) || [4]));
+  const fmtDay = (iso: string) => new Intl.DateTimeFormat(intl(l), { day: 'numeric', month: 'long' }).format(new Date(`${iso}T12:00:00Z`));
   return evs.map(e => {
     const k = e.id === 'blackfriday' ? 'bf' : e.id === 'christmas' ? 'xmas' : e.id;
     const until = new Intl.DateTimeFormat(intl(l), { day: 'numeric', month: 'long' }).format(new Date(`${e.to}T12:00:00Z`));
     const cards = (pick[e.id] || []).slice(0, 3).map((p, i) => {
-      const v = p.variants.find(x => x.stock !== 'out') || p.variants[0], off = p.compareAtMinor ? Math.round((1 - p.priceMinor / p.compareAtMinor) * 100) : 0;
+      const rich = e.id === 'christmas' ? p.variants.find(x => x.stock !== 'out' && ['bordeaux', 'emeraude', 'sapin', 'canard', 'nuit'].includes(x.colour)) : undefined;
+      const v = rich || p.variants.find(x => x.stock !== 'out') || p.variants[0], off = p.compareAtMinor ? Math.round((1 - p.priceMinor / p.compareAtMinor) * 100) : 0;
       return `<a class="ev-sw s${i + 1}" href="${c.productPath(p, l)}" tabindex="-1"><img src="${swatchUrl(v.id)}" alt="" width="200" height="200">${off ? `<b>−${off}%</b>` : ''}<span>${esc(nameOf(p, l))}<br><strong>${price(p.priceMinor, c)}</strong></span></a>`;
     }).join('');
     return `<div class="ev-wrap ev-${e.id}" data-ev="${e.id}" data-from="${e.from}" data-to="${e.to}" hidden><div class="ev-backdrop" data-ev-close></div>
 <section class="ev-dlg" role="dialog" aria-modal="true" aria-labelledby="ev-t-${e.id}"><div class="ev-tilt"><div class="ev-card"><div class="ev-bg" aria-hidden="true"></div><svg class="ev-ribbons" viewBox="0 0 600 400" aria-hidden="true" preserveAspectRatio="none"><path d="M-20 300 C 120 180, 260 380, 420 220 S 640 120, 640 160" /><path d="M-20 340 C 160 230, 280 420, 460 260 S 640 200, 640 230" /></svg>${e.id === 'christmas' ? '<div class="ev-snow" aria-hidden="true"></div>' : ''}
 <div class="ev-copy"><p class="ev-kicker">Linoré</p><h2 id="ev-t-${e.id}" class="ev-title">${esc(t(`ev.${k}.t`))}</h2><p class="ev-sub">${esc(t(`ev.${k}.s`, { p: pct, d: until }))}</p>
 <p class="ev-cta"><a class="btn ev-go" href="${coll[e.id] ? path(l, 'collections', coll[e.id]!) : path(l, 'fabrics')}">${esc(t('ev.cta'))}</a><button type="button" class="btn ev-later" data-ev-close>${esc(t('ev.later'))}</button></p></div>
-<div class="ev-sws" aria-hidden="true">${cards}</div><div class="ev-shine" aria-hidden="true"></div></div></div><button type="button" class="ev-x" data-ev-close aria-label="${esc(t('close'))}">✕</button></section></div>`;
+<div class="ev-sws" aria-hidden="true">${cards}</div><div class="ev-shine" aria-hidden="true"></div></div></div><button type="button" class="ev-x" data-ev-close aria-label="${esc(t('close'))}">✕</button></section></div>${timerCard(e, k)}`;
   }).join('');
+  function timerCard(e: { id: string; from: string; to: string }, k: string) {
+    const orderBy = e.id === 'christmas' ? workBack(`${e.from.slice(0, 4)}-12-23`, frMax + 1) : e.to;
+    const title = e.id === 'blackfriday' ? t('tm.bf', { p: pct }) : t(`ev.${k}.t`);
+    const line = e.id === 'christmas' ? t('tm.xmas', { d: fmtDay(orderBy) }) : t('tm.ends');
+    const href = coll[e.id] ? path(l, 'collections', coll[e.id]!) : path(l, 'fabrics');
+    return `<aside class="ev-timer ev-timer-${e.id}" data-ev="${e.id}" data-deadline="${orderBy}T23:59:59" aria-label="${esc(title)}" hidden><button type="button" class="evt-x" data-evt-close aria-label="${esc(t('close'))}">✕</button><p class="evt-t">${esc(title)}</p><p class="evt-s">${esc(line)}</p><div class="evt-clock" role="timer">${([['d', 'tm.d'], ['h', 'tm.h'], ['m', 'tm.m'], ['s', 'tm.s']] as const).map(([x, lab]) => `<span><b data-${x}>00</b><small>${esc(t(lab))}</small></span>`).join('')}</div><a class="btn evt-go" href="${href}">${esc(t('ev.cta'))}</a></aside>`;
+  }
 }
 const NO_POSTER = ['cart', 'checkout', 'account'];
 // Runs while the page is still being read, so the card is already open on the first paint (no file to wait for).
 // It opens whenever someone opens the site (reload, new tab, typed address, a link from outside), not while they
 // click from page to page inside it. ?event=<id> always shows it; the cookie linore_noev=1 hides it (browser tests).
 // The script's hash is allowed in the Content-Security-Policy.
-export const POSTER_JS = "(function(){try{if(document.cookie.indexOf('linore_noev=1')>-1)return;var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],t=new Date(),d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e)return;var n=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null,r=document.referrer,inside=!!r&&r.indexOf(location.origin+'/')===0;if(!f&&inside&&!(n&&n.type==='reload'))return;e.hidden=false;e.className+=' on';}catch(err){}})();";
+export const POSTER_JS = "(function(){try{var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],t=new Date(),d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e)return;document.documentElement.className+=' ev-'+e.getAttribute('data-ev');if(document.cookie.indexOf('linore_noev=1')>-1)return;var n=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null,r=document.referrer,inside=!!r&&r.indexOf(location.origin+'/')===0;if(!f&&inside&&!(n&&n.type==='reload'))return;e.hidden=false;e.className+=' on';}catch(err){}})();";
 export function page(m: PageMeta, c: Ctx, body: string): string {
   const ev = NO_POSTER.includes(m.page || '') ? '' : posters(c);
   return `${head(m, c)}<body>${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;

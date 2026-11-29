@@ -65,3 +65,5 @@ browser do not; the test retries page loads.
 After the last fixes (shaders compiled in the background, 3D started when the browser is idle) the phone start-up task fell from 193 ms to 106 ms. Phone add-to-basket through the sticky bar was checked on its own (bar shown after scrolling, one tap, basket badge 1); in the full journey the test's tap can land under the floating buttons, a test-order issue.
 
 30 Nov 2026: 34/34 browser journeys (journey 11 checks the seasonal card: open at first paint, privacy after, once per visit, `?event=christmas` preview). Live phone check: card open at first parse, photo and typed questions answered in French with real fabrics.
+
+30 Nov 2026 full check (`tests/fullcheck.mjs`): 489 pages, 91,935 internal links and assets, no raw keys; 132 browser page views (phone in 6 languages, laptop, 23 admin screens): no console error, failed request, broken image or sideways scroll. axe caught one real defect the full check cannot see (cream prices on cream cards in the dark band).

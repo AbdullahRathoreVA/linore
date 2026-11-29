@@ -225,4 +225,11 @@ export default {
   'c.photo': 'Envoyer une photo',
   'c.photoAsk': 'Trouve-moi un tissu comme sur cette photo',
   'c.photoLocal': 'Voici les tissus les plus proches en couleur et en motif :',
+  'tm.bf': 'Black Friday : jusqu’à −{p} %',
+  'tm.ends': 'Se termine dans :',
+  'tm.xmas': 'Livraison en France avant Noël : commandez avant le {d}.',
+  'tm.d': 'jours',
+  'tm.h': 'h',
+  'tm.m': 'min',
+  'tm.s': 's',
 };

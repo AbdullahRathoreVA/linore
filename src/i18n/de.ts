@@ -225,4 +225,11 @@ export default {
   'c.photo': 'Foto senden',
   'c.photoAsk': 'Finde mir einen Stoff wie auf diesem Foto',
   'c.photoLocal': 'Das sind die Stoffe, die in Farbe und Muster am nächsten kommen:',
+  'tm.bf': 'Black Friday: bis zu −{p} %',
+  'tm.ends': 'Endet in:',
+  'tm.xmas': 'Lieferung in Frankreich vor Weihnachten: bestellen bis {d}.',
+  'tm.d': 'Tage',
+  'tm.h': 'Std',
+  'tm.m': 'Min',
+  'tm.s': 'Sek',
 };
