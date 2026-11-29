@@ -1,14 +1,7 @@
 // Linoré on Cloudflare: Cloudflare's asset layer serves the static shop; this script runs only for
 // "/" (first language from the visitor's country) and "/api/*" (AI advisor, status, owner's chat log).
 import { negotiate } from '../core/i18n.ts';
-import { chat, json, providers, type Env, type Ctx } from './chat.ts';
-
-async function same(a: string, b: string) {
-  const enc = new TextEncoder(), h = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
-  const [x, y] = await Promise.all([h(a), h(b)]);
-  let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
-  return d === 0;
-}
+import { chat, json, providers, same, type Env, type Ctx } from './chat.ts';
 
 function root(req: Request, url: URL) {
   const cookie = req.headers.get('cookie') || '';

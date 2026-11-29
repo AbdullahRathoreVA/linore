@@ -48,7 +48,7 @@ ${id === 'christmas' ? '<div class="ev-snow" aria-hidden="true"></div>' : ''}
   document.body.append(wrap);
   sessionStorage.setItem('linore.ev', id);
   requestAnimationFrame(() => wrap.classList.add('on'));
-  const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 350); document.removeEventListener('keydown', key); last?.focus?.(); };
+  const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 350); document.removeEventListener('keydown', key); last?.focus?.(); document.dispatchEvent(new Event('linore:poster-closed')); };
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   wrap.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-ev-close]')) close(); });

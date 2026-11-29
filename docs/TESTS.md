@@ -63,3 +63,5 @@ layout shift at most 0.017, no long task on phones, one start-up task of about 1
 with 3 real fabrics on both devices. Note: from this PC, Chrome sometimes gets connection resets to workers.dev while curl and the app's
 browser do not; the test retries page loads.
 After the last fixes (shaders compiled in the background, 3D started when the browser is idle) the phone start-up task fell from 193 ms to 106 ms. Phone add-to-basket through the sticky bar was checked on its own (bar shown after scrolling, one tap, basket badge 1); in the full journey the test's tap can land under the floating buttons, a test-order issue.
+
+30 Nov 2026: 34/34 browser journeys (journey 11 checks the seasonal card: open at first paint, privacy after, once per visit, `?event=christmas` preview). Live phone check: card open at first parse, photo and typed questions answered in French with real fabrics.

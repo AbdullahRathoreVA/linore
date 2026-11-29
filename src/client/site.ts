@@ -1,6 +1,35 @@
 // Storefront entry: small, loaded on every page. Heavier features load only when used.
 import { LS, lang, intl, cart, wish, consent, catalog, productHref, track, toast, loadT, esc } from './store.ts';
 import { LANGS, negotiate } from '../core/i18n.ts';
+import { eventOn } from '../config/events.ts';
+
+// ---------- seasonal card: the first thing a visitor sees on the first page of a visit ----------
+const qs = new URLSearchParams(location.search);
+const evNow = qs.get('event') || eventOn(qs.get('day') || new Date().toISOString().slice(0, 10))?.id || null;
+const noPoster = ['cart', 'checkout', 'account'].includes(document.documentElement.dataset.page || '');
+let posterOpen = false;
+function openPoster(w: HTMLElement, already = false) {
+  posterOpen = true; sessionStorage.setItem('linore.ev', w.dataset.ev || '');
+  if (!already) { w.hidden = false; requestAnimationFrame(() => w.classList.add('on')); }
+  const last = document.activeElement as HTMLElement | null;
+  const close = () => { w.classList.remove('on'); setTimeout(() => { w.hidden = true; }, 300); document.removeEventListener('keydown', key); posterOpen = false; last?.focus?.(); document.dispatchEvent(new Event('linore:poster-closed')); };
+  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  w.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-ev-close]')) close(); });
+  w.querySelector<HTMLElement>('.ev-go')?.focus({ preventScroll: true });
+  const tilt = w.querySelector<HTMLElement>('.ev-tilt');
+  if (tilt && matchMedia('(hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    w.addEventListener('pointermove', e => { const b = tilt.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5; tilt.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 10}deg)`; });
+    w.addEventListener('pointerleave', () => { tilt.style.transform = ''; });
+  }
+}
+const opened = document.querySelector<HTMLElement>('.ev-wrap.on');
+if (opened) openPoster(opened, true);
+else if (evNow && !noPoster && (qs.has('event') || !sessionStorage.getItem('linore.ev'))) {
+  const pre = document.querySelector<HTMLElement>(`.ev-wrap[data-ev="${CSS.escape(evNow)}"]`);
+  if (pre) openPoster(pre);
+  else { posterOpen = true; import('./poster.ts').then(m => m.show()).catch(() => { posterOpen = false; }); } // an event the build did not foresee
+}
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
@@ -118,6 +147,8 @@ function suggest() {
 // ---------- consent ----------
 async function consentBanner(force = false) {
   if (consent.asked() && !force) return;
+  // one overlay at a time: the seasonal card first, the privacy question right after it
+  if (posterOpen && !force) { document.addEventListener('linore:poster-closed', () => consentBanner(), { once: true }); return; }
   const t = await loadT(), c = consent.get();
   const el = document.createElement('section');
   el.className = 'consent'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', t('cc.title'));
@@ -151,12 +182,6 @@ function newsletter() {
 header(); counts(); suggest(); newsletter(); suggestLanguage(); applyCurrency(); consentBanner();
 // motion: ticker everywhere, 3D fabric on the home page, tilting cards, seasonal poster once per visit
 import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) { const go3d = () => void m.hero(h); if ('requestIdleCallback' in window) requestIdleCallback(go3d, { timeout: 1500 }); else setTimeout(go3d, 300); } });
-if (new URLSearchParams(location.search).has('event') || ((page === 'home' || page === 'listing') && !sessionStorage.getItem('linore.ev'))) {
-  const go = () => setTimeout(() => import('./poster.ts').then(m => m.show()), 700);
-  // one overlay at a time: the poster waits until the privacy choice has been made
-  const ready = () => { if (consent.asked()) go(); else document.addEventListener('linore:consent', go, { once: true }); };
-  if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
-}
 if (consent.get().analytics) track('page_view', {}, document.title);
 $('[data-concierge]')?.addEventListener('click', async () => (await import('./concierge-ui.js' as string)).open());
 if ($('[data-filters]')) import('./listing.js' as string).then(m => m.init());

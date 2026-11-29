@@ -243,11 +243,7 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
 .tick-item{display:inline-flex;align-items:center;gap:10px;padding-inline:20px;white-space:nowrap;color:inherit;text-decoration:none}
 .tick-item::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#C9A646;box-shadow:0 0 0 3px rgba(201,166,70,.22)}
 .tick-item[hidden]{display:none}.tick-item.ev{color:#F3D58A;font-weight:600}.tick-item.ev:hover{text-decoration:underline}
-.ticker:hover .ticker-track,.ticker:focus-within .ticker-track,.ticker.paused .ticker-track{animation-play-state:paused}
-.tick-pause{position:absolute;inset-inline-end:0;top:0;bottom:0;width:40px;border:0;background:linear-gradient(90deg,transparent,var(--encre) 40%);color:#EDE6D8;cursor:pointer;display:grid;place-items:center}
-[dir=rtl] .tick-pause{background:linear-gradient(270deg,transparent,var(--encre) 40%)}
-.tick-pause i{width:8px;height:10px;border-inline:3px solid currentColor}
-.ticker.paused .tick-pause i{width:0;height:0;border:0;border-block:5px solid transparent;border-inline-start:8px solid currentColor}
+.ticker:hover .ticker-track,.ticker:focus-within .ticker-track{animation-play-state:paused}
 @keyframes lnTick{to{transform:translateX(-50%)}}
 [dir=rtl] .ticker-track{animation-name:lnTickR}@keyframes lnTickR{to{transform:translateX(50%)}}
 
@@ -300,9 +296,9 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
 @keyframes lnRise{from{opacity:0;transform:perspective(900px) translateY(40px) rotateX(12deg) scale(.9)}}
 
 /* ---------- seasonal 3D poster ---------- */
-.ev-wrap{position:fixed;inset:0;z-index:120;display:grid;place-items:center;pointer-events:none}
-.ev-backdrop{position:absolute;inset:0;background:rgba(20,16,12,.55);opacity:0;transition:opacity .35s;pointer-events:auto}
-.ev-dlg{position:relative;width:min(580px,calc(100vw - 32px));perspective:1100px;opacity:0;transform:translateY(34px) scale(.96);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
+.ev-wrap{position:fixed;inset:0;z-index:120;display:grid;place-items:center;pointer-events:none}.ev-wrap[hidden]{display:none}
+.ev-backdrop{position:absolute;inset:0;background:rgba(20,16,12,.55);opacity:0;transition:opacity .25s;pointer-events:auto}
+.ev-dlg{position:relative;width:min(580px,calc(100vw - 32px));perspective:1100px;opacity:0;transform:translateY(28px) scale(.97);transition:opacity .25s,transform .4s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
 .ev-wrap.on .ev-backdrop{opacity:1}.ev-wrap.on .ev-dlg{opacity:1;transform:none}
 .ev-tilt{transform-style:preserve-3d;transition:transform .25s ease-out}
 .ev-card{position:relative;overflow:hidden;border-radius:8px;min-height:390px;padding:34px 30px 30px;color:#F6EBD0;transform-style:preserve-3d;animation:lnFloat 7s ease-in-out infinite;box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
@@ -364,3 +360,5 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
 .picks>div{scroll-snap-align:start;display:flex}.picks .card{width:100%}
 @media(min-width:720px){.picks{grid-auto-columns:minmax(220px,23%)}}
 @media(min-width:1200px){.picks{grid-auto-columns:minmax(220px,19%)}}
+
+.cg-photo{flex:none;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--toile);border-radius:var(--r);background:var(--ecru);color:var(--encre);cursor:pointer}.cg-photo:hover{background:var(--encre);color:var(--lin)}.cg-photo svg{width:22px;height:22px}.cg-shot{display:block;max-width:180px;max-height:180px;border-radius:4px;margin-bottom:6px;object-fit:cover}

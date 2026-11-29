@@ -6,6 +6,7 @@ import { family, FAMILY_SWATCH } from '../core/colour.ts';
 import { weightClass } from '../core/catalog.ts';
 import { path, seg, MAT_SLUG, USE_SLUG, MATERIALS, USES, type RouteKey } from '../config/routes.ts';
 import { BRAND } from '../config/brand.ts';
+import { eventsOf } from '../config/events.ts';
 import { MARKETS } from '../config/markets.ts';
 import { horizontal, LIGHT, flower } from '../core/logo.ts';
 import { GUIDES, type Guide } from '../data/guides.ts';
@@ -88,7 +89,7 @@ function ticker(c: Ctx): string {
   const fr = MARKETS.find(m => m.country === 'FR')!, cheap = fr.methods.reduce((a, b) => (a.minor <= b.minor ? a : b));
   const shipLine = `<span class="tick-item">${esc(t('tick.ship', { d: `${cheap.days[0]}–${cheap.days[1]}`, p: money(cheap.minor, 'EUR', intl(l)) }))}</span>`;
   const items = `${ev}${shipLine}${c.mode === 'demo' ? `<span class="tick-item">${esc(t('demo'))}</span>` : ''}${[1, 2, 3, 4].map(i => `<span class="tick-item">${esc(t(`promise.${i}`))}</span>`).join('')}<span class="tick-item">${esc(t('tick.lina'))}</span>`;
-  return `<div class="ticker" role="region" aria-label="${esc(t('tick.label'))}"><div class="ticker-track"><div class="tick-set">${items}</div><div class="tick-set" aria-hidden="true">${items.replace(/<a /g, '<a tabindex="-1" ')}</div></div><button type="button" class="tick-pause" aria-pressed="false" aria-label="${esc(t('tick.pause'))}"><i></i></button></div>`;
+  return `<div class="ticker" role="region" aria-label="${esc(t('tick.label'))}"><div class="ticker-track"><div class="tick-set">${items}</div><div class="tick-set" aria-hidden="true">${items.replace(/<a /g, '<a tabindex="-1" ')}</div></div></div>`;
 }
 function header(m: PageMeta, c: Ctx): string {
   const l = c.lang, t = c.t;
@@ -134,8 +135,37 @@ function footer(c: Ctx): string {
 <button type="button" class="concierge-launch" data-concierge aria-haspopup="dialog">${icon('chat')}<span>${esc(t('c.open'))}</span></button>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>`;
 }
+// Seasonal cards for the events that are on now or start within 3 weeks of the build, hidden until the
+// browser opens the one that is on today. Same look as client/poster.ts (kept for an event the build missed).
+function posters(c: Ctx): string {
+  const l = c.lang, t = c.t, today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10);
+  const y = Number(today.slice(0, 4)), evs = [...eventsOf(y), ...eventsOf(y + 1)].filter(e => e.to >= today && e.from <= soon);
+  const ps = c.products.filter(p => p.status === 'published' && p.material !== 'notions');
+  const sale = ps.filter(p => p.compareAtMinor && p.compareAtMinor > p.priceMinor);
+  const pct = Math.max(0, ...sale.map(p => Math.round((1 - p.priceMinor / p.compareAtMinor!) * 100)));
+  const pick: Record<string, ProductPublic[]> = { blackfriday: sale, christmas: ps.filter(p => p.collections.includes('fetes') || /velvet|satin|wool/.test(p.material)), sales: sale.length ? sale : ps.filter(p => p.isNew), spring: ps.filter(p => /linen|cotton/.test(p.material)) };
+  const coll: Record<string, string | null> = { blackfriday: 'black-friday', christmas: 'fetes', sales: null, spring: null };
+  return evs.map(e => {
+    const k = e.id === 'blackfriday' ? 'bf' : e.id === 'christmas' ? 'xmas' : e.id;
+    const until = new Intl.DateTimeFormat(intl(l), { day: 'numeric', month: 'long' }).format(new Date(`${e.to}T12:00:00Z`));
+    const cards = (pick[e.id] || []).slice(0, 3).map((p, i) => {
+      const v = p.variants.find(x => x.stock !== 'out') || p.variants[0], off = p.compareAtMinor ? Math.round((1 - p.priceMinor / p.compareAtMinor) * 100) : 0;
+      return `<a class="ev-sw s${i + 1}" href="${c.productPath(p, l)}" tabindex="-1"><img src="${swatchUrl(v.id)}" alt="" width="200" height="200">${off ? `<b>−${off}%</b>` : ''}<span>${esc(nameOf(p, l))}<br><strong>${price(p.priceMinor, c)}</strong></span></a>`;
+    }).join('');
+    return `<div class="ev-wrap ev-${e.id}" data-ev="${e.id}" data-from="${e.from}" data-to="${e.to}" hidden><div class="ev-backdrop" data-ev-close></div>
+<section class="ev-dlg" role="dialog" aria-modal="true" aria-labelledby="ev-t-${e.id}"><div class="ev-tilt"><div class="ev-card"><div class="ev-bg" aria-hidden="true"></div><svg class="ev-ribbons" viewBox="0 0 600 400" aria-hidden="true" preserveAspectRatio="none"><path d="M-20 300 C 120 180, 260 380, 420 220 S 640 120, 640 160" /><path d="M-20 340 C 160 230, 280 420, 460 260 S 640 200, 640 230" /></svg>${e.id === 'christmas' ? '<div class="ev-snow" aria-hidden="true"></div>' : ''}
+<div class="ev-copy"><p class="ev-kicker">Linoré</p><h2 id="ev-t-${e.id}" class="ev-title">${esc(t(`ev.${k}.t`))}</h2><p class="ev-sub">${esc(t(`ev.${k}.s`, { p: pct, d: until }))}</p>
+<p class="ev-cta"><a class="btn ev-go" href="${coll[e.id] ? path(l, 'collections', coll[e.id]!) : path(l, 'fabrics')}">${esc(t('ev.cta'))}</a><button type="button" class="btn ev-later" data-ev-close>${esc(t('ev.later'))}</button></p></div>
+<div class="ev-sws" aria-hidden="true">${cards}</div><div class="ev-shine" aria-hidden="true"></div></div></div><button type="button" class="ev-x" data-ev-close aria-label="${esc(t('close'))}">✕</button></section></div>`;
+  }).join('');
+}
+const NO_POSTER = ['cart', 'checkout', 'account'];
+// Runs while the page is still being read, so the card is already open on the first paint (no file to wait for).
+// Once per visit; ?event=<id> always shows it. The script's hash is allowed in the Content-Security-Policy.
+export const POSTER_JS = "(function(){try{var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||new Date().toISOString().slice(0,10),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e||(!f&&sessionStorage.getItem('linore.ev')))return;sessionStorage.setItem('linore.ev',e.getAttribute('data-ev'));e.hidden=false;e.className+=' on';}catch(err){}})();";
 export function page(m: PageMeta, c: Ctx, body: string): string {
-  return `${head(m, c)}<body>${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}</body></html>`;
+  const ev = NO_POSTER.includes(m.page || '') ? '' : posters(c);
+  return `${head(m, c)}<body>${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;
 }
 const crumbs = (items: [string, string?][], c: Ctx) =>
   `<nav class="crumbs wrap" aria-label="breadcrumb"><ol>${items.map(([name, href], i) => `<li>${href && i < items.length - 1 ? `<a href="${href}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}</li>`).join('')}</ol></nav>`;

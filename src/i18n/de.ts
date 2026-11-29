@@ -90,7 +90,7 @@ export default {
   'status.paid': 'Bezahlt', 'status.preparing': 'In Vorbereitung', 'status.shipped': 'Versendet', 'status.delivered': 'Zugestellt', 'status.cancelled': 'Storniert', 'status.refunded': 'Erstattet', 'status.partially_refunded': 'Teilweise erstattet',
   'wish.title': 'Meine Favoriten', 'wish.empty': 'Noch keine Favoriten: Tippen Sie auf das Herz eines Stoffes.',
   'c.open': 'Beraterin', 'c.title': 'Stoffberaterin', 'c.badge': 'KI · antwortet aus unserem Katalog, in Ihrer Sprache', 'c.ph': 'Z. B. ein fließender Stoff für ein Sommerkleid', 'c.send': 'Senden',
-  'c.hello': 'Hallo! Ich bin Lina. Fragen Sie mich alles: Stoffe, Nähen, Versand … in Ihrer Sprache.', 'c.privacy': 'Chats werden 90 Tage gespeichert, um die Antworten zu verbessern. Bitte keine sensiblen Daten teilen.', 'c.ask': 'Damit ich gut beraten kann: Welches Projekt und welches Budget pro Meter?',
+  'c.hello': 'Hallo! Ich bin Lina. Fragen Sie mich alles: Stoffe, Nähen, Versand … in Ihrer Sprache. Sie können mir auch ein Foto des gesuchten Stoffs schicken 📷', 'c.privacy': 'Chats werden 90 Tage gespeichert, um die Antworten zu verbessern. Bitte keine sensiblen Daten teilen. Fotos dienen nur der Stoffsuche und werden nicht gespeichert.', 'c.ask': 'Damit ich gut beraten kann: Welches Projekt und welches Budget pro Meter?',
   'c.chip1': 'Sommerkleid', 'c.chip2': 'Vorhänge', 'c.chip3': 'Baumwolle oder Leinen?', 'c.chip4': 'Wie viele Meter?',
   'c.rec': 'Für {project} würde ich schauen bei: {mats}.', 'c.recAny': 'Das passt am besten: {mats}.', 'c.why': 'Warum: {reasons}.',
   'c.est': 'Für dieses Projekt rechnen Sie mit etwa {len} bei {w} cm Breite.', 'c.verify': 'Mit Ihrem Schnittmuster prüfen.', 'c.add': '{len} hinzufügen', 'c.confirm': '{len} von „{name}“ in den Warenkorb legen?',
@@ -222,4 +222,7 @@ export default {
   'su.ok': 'Willkommen, {n}! Ihr Konto ist bereit.',
   'tick.ship': 'Lieferung in Frankreich in {d} Werktagen, ab {p}',
   'home.picks': 'Die Auswahl der Woche',
+  'c.photo': 'Foto senden',
+  'c.photoAsk': 'Finde mir einen Stoff wie auf diesem Foto',
+  'c.photoLocal': 'Das sind die Stoffe, die in Farbe und Muster am nächsten kommen:',
 };

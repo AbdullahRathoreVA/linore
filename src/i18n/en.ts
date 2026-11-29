@@ -90,7 +90,7 @@ export default {
   'status.paid': 'Paid', 'status.preparing': 'Being prepared', 'status.shipped': 'Shipped', 'status.delivered': 'Delivered', 'status.cancelled': 'Cancelled', 'status.refunded': 'Refunded', 'status.partially_refunded': 'Partly refunded',
   'wish.title': 'My favourites', 'wish.empty': 'No favourites yet: tap the heart on a fabric to find it here.',
   'c.open': 'Advisor', 'c.title': 'Fabric advisor', 'c.badge': 'AI · answers from our catalogue, in your language', 'c.ph': 'E.g. a flowy fabric for a summer dress', 'c.send': 'Send',
-  'c.hello': 'Hello! I’m Lina. Ask me anything: fabrics, sewing, delivery… in any language.', 'c.privacy': 'Chats are kept for 90 days to improve answers. Please don’t share sensitive details.', 'c.ask': 'To help you best: which project, and what budget per metre?',
+  'c.hello': 'Hello! I’m Lina. Ask me anything: fabrics, sewing, delivery… in any language. You can also send me a photo of the fabric you are looking for 📷', 'c.privacy': 'Chats are kept for 90 days to improve answers. Please don’t share sensitive details. Photos are only used to find a fabric and are not kept.', 'c.ask': 'To help you best: which project, and what budget per metre?',
   'c.chip1': 'Summer dress', 'c.chip2': 'Curtains', 'c.chip3': 'Cotton or linen?', 'c.chip4': 'How many metres?',
   'c.rec': 'For {project}, I would look at: {mats}.', 'c.recAny': 'Here is what fits best: {mats}.', 'c.why': 'Why: {reasons}.',
   'c.est': 'For this project, allow about {len} in {w} cm width.', 'c.verify': 'Check against your pattern.', 'c.add': 'Add {len}', 'c.confirm': 'Add {len} of “{name}” to your basket?',
@@ -222,4 +222,7 @@ export default {
   'su.ok': 'Welcome, {n}! Your account is ready.',
   'tick.ship': 'Delivery in France in {d} working days, from {p}',
   'home.picks': 'This week’s selection',
+  'c.photo': 'Send a photo',
+  'c.photoAsk': 'Find me a fabric like the one in this photo',
+  'c.photoLocal': 'Here are the fabrics closest in colour and pattern:',
 };

@@ -90,7 +90,7 @@ export default {
   'status.paid': 'Payée', 'status.preparing': 'En préparation', 'status.shipped': 'Expédiée', 'status.delivered': 'Livrée', 'status.cancelled': 'Annulée', 'status.refunded': 'Remboursée', 'status.partially_refunded': 'Partiellement remboursée',
   'wish.title': 'Mes favoris', 'wish.empty': 'Aucun favori pour l’instant : touchez le cœur d’un tissu pour le retrouver ici.',
   'c.open': 'Conseillère', 'c.title': 'Conseillère tissus', 'c.badge': 'IA · répond depuis notre catalogue, dans votre langue', 'c.ph': 'Ex. : un tissu fluide pour une robe d’été', 'c.send': 'Envoyer',
-  'c.hello': 'Bonjour ! Je suis Lina. Posez-moi n’importe quelle question : tissus, couture, livraison… dans la langue de votre choix.', 'c.privacy': 'Les conversations sont conservées 90 jours pour améliorer les réponses. N’y mettez pas de données sensibles.', 'c.ask': 'Pour bien vous conseiller : quel projet, et quel budget au mètre ?',
+  'c.hello': 'Bonjour ! Je suis Lina. Posez-moi n’importe quelle question : tissus, couture, livraison… dans la langue de votre choix. Vous pouvez aussi m’envoyer une photo du tissu que vous cherchez 📷', 'c.privacy': 'Les conversations sont conservées 90 jours pour améliorer les réponses. N’y mettez pas de données sensibles. Les photos servent seulement à trouver un tissu et ne sont pas conservées.', 'c.ask': 'Pour bien vous conseiller : quel projet, et quel budget au mètre ?',
   'c.chip1': 'Robe d’été', 'c.chip2': 'Rideaux', 'c.chip3': 'Coton ou lin ?', 'c.chip4': 'Combien de mètres ?',
   'c.rec': 'Pour {project}, je regarderais du côté de : {mats}.', 'c.recAny': 'Voici ce qui correspond le mieux : {mats}.', 'c.why': 'Pourquoi : {reasons}.',
   'c.est': 'Pour ce projet, comptez environ {len} en {w} cm de large.', 'c.verify': 'À vérifier avec votre patron.', 'c.add': 'Ajouter {len}', 'c.confirm': 'Ajouter {len} de « {name} » au panier ?',
@@ -222,4 +222,7 @@ export default {
   'su.ok': 'Bienvenue, {n} ! Votre compte est prêt.',
   'tick.ship': 'Livraison en France en {d} jours ouvrés, dès {p}',
   'home.picks': 'La sélection du moment',
+  'c.photo': 'Envoyer une photo',
+  'c.photoAsk': 'Trouve-moi un tissu comme sur cette photo',
+  'c.photoLocal': 'Voici les tissus les plus proches en couleur et en motif :',
 };

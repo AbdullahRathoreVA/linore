@@ -14,8 +14,6 @@ export const activeEvent = () => {
 export function ticker() {
   const ev = activeEvent();
   document.querySelectorAll<HTMLElement>('.tick-item.ev').forEach(e => { e.hidden = e.dataset.ev !== ev; });
-  const tk = document.querySelector<HTMLElement>('.ticker'), btn = tk?.querySelector<HTMLButtonElement>('.tick-pause');
-  btn?.addEventListener('click', () => { const p = tk!.classList.toggle('paused'); btn.setAttribute('aria-pressed', String(p)); });
 }
 
 export async function hero(root: HTMLElement) {

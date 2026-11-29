@@ -17,11 +17,11 @@ async function trFor(l: Lang) {
 }
 const sid = () => { let s = sessionStorage.getItem('linore.sid'); if (!s) { s = crypto.randomUUID().slice(0, 18); sessionStorage.setItem('linore.sid', s); } return s; };
 
-async function ai(q: string): Promise<{ text: string; products: { id: string }[]; handoff?: boolean; lang: Lang; engine: string } | null> {
+async function ai(q: string, extra: { image?: string; candidates?: string[] } = {}): Promise<{ text: string; products: { id: string }[]; handoff?: boolean; lang: Lang; engine: string } | null> {
   if (!/^https?:$/.test(location.protocol)) return null;
   try {
     const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(25000),
-      body: JSON.stringify({ lang: lang(), page: location.pathname, sid: sid(), messages: [...history, { role: 'user', content: q }].slice(-8) }) });
+      body: JSON.stringify({ lang: lang(), page: location.pathname, sid: sid(), messages: [...history, { role: 'user', content: q }].slice(-8), ...extra }) });
     if (!r.ok) return null;
     const j = await r.json();
     return j && !j.fallback && typeof j.text === 'string' ? j : null;
@@ -29,7 +29,7 @@ async function ai(q: string): Promise<{ text: string; products: { id: string }[]
 }
 
 export async function open() {
-  if (panel) { panel.hidden = false; panel.querySelector('input')?.focus(); return; }
+  if (panel) { panel.hidden = false; panel.querySelector<HTMLInputElement>('#cg-in')?.focus(); return; }
   const t = await loadT();
   for (const l of ['fr', 'en', 'es', 'de', 'it', 'ar'] as Lang[]) await trFor(l);
   const tr = (l: Lang, k: string, v?: Record<string, string | number>) => makeT(dicts.get(l)!, dicts.get('fr')!)(k, v);
@@ -37,9 +37,9 @@ export async function open() {
   panel = document.createElement('section');
   panel.className = 'cg'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-labelledby', 'cg-title');
   panel.innerHTML = `<header class="cg-head"><span class="cg-avatar" aria-hidden="true">L</span><div><h2 id="cg-title">${esc(t('c.title'))}</h2><p>${esc(t('c.badge'))}</p></div><button type="button" class="icon-btn" data-close aria-label="${esc(t('close'))}">✕</button></header>
-<div class="cg-log" aria-live="polite"></div><div class="cg-chips"></div><form class="cg-form"><label class="sr" for="cg-in">${esc(t('c.ph'))}</label><input id="cg-in" autocomplete="off" enterkeyhint="send" placeholder="${esc(t('c.ph'))}" maxlength="500"><button class="btn btn-primary" type="submit">${esc(t('c.send'))}</button></form><p class="cg-note">${esc(t('c.privacy'))}</p>`;
+<div class="cg-log" aria-live="polite"></div><div class="cg-chips"></div><form class="cg-form"><label class="cg-photo" title="${esc(t('c.photo'))}"><span class="sr">${esc(t('c.photo'))}</span><input type="file" accept="image/*" data-photo hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label><label class="sr" for="cg-in">${esc(t('c.ph'))}</label><input id="cg-in" autocomplete="off" enterkeyhint="send" placeholder="${esc(t('c.ph'))}" maxlength="500"><button class="btn btn-primary" type="submit">${esc(t('c.send'))}</button></form><p class="cg-note">${esc(t('c.privacy'))}</p>`;
   document.body.append(panel);
-  const log = panel.querySelector('.cg-log')!, chips = panel.querySelector('.cg-chips')!, input = panel.querySelector('input')!, form = panel.querySelector('form')!;
+  const log = panel.querySelector('.cg-log')!, chips = panel.querySelector('.cg-chips')!, input = panel.querySelector<HTMLInputElement>('#cg-in')!, form = panel.querySelector('form')!;
   const fmt = (m: number) => new Intl.NumberFormat(intl(), { style: 'currency', currency: 'EUR' }).format(m / 100);
   const len = (cm: number, l: Lang) => new Intl.NumberFormat(l === 'ar' ? 'ar-u-nu-latn' : l, { style: 'unit', unit: 'meter', maximumFractionDigits: 2 }).format(cm / 100);
   const say = (html: string, who: 'me' | 'bot', dir?: string) => { const d = document.createElement('div'); d.className = `msg ${who}`; if (dir) d.dir = dir; d.innerHTML = html; log.append(d); log.scrollTop = log.scrollHeight; return d; };
@@ -111,6 +111,34 @@ export async function open() {
         f.replaceWith(Object.assign(document.createElement('p'), { textContent: t('c.handoffOk') }));
       });
     }
+  });
+  // a photo of the fabric they want: shown in the chat, matched on the device, then read by the AI
+  const shrink = async (f: Blob, max = 448) => { const b = await createImageBitmap(f), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); b.close(); return c.toDataURL('image/jpeg', .82); };
+  const photo = panel.querySelector<HTMLInputElement>('[data-photo]')!;
+  photo.addEventListener('change', async () => {
+    const f = photo.files?.[0]; photo.value = '';
+    if (!f || busy) return;
+    busy = true; chips.innerHTML = '';
+    const typed = input.value.trim(), q = typed || t('c.photoAsk'); input.value = '';
+    let url = '';
+    try { url = await shrink(f); } catch { say(`<p>${esc(t('vis.fail'))}</p>`, 'bot'); busy = false; return; }
+    say(`<img class="cg-shot" src="${url}" alt="">${typed ? `<p>${esc(typed)}</p>` : ''}`, 'me', 'auto');
+    const typing = say('<span class="typing" aria-label="…"><i></i><i></i><i></i></span>', 'bot');
+    const { match } = await import('./visual.ts');
+    const local = await match(f, cat.products).catch(() => null);
+    const r = await ai(q, { image: url, candidates: local ? local.top.map(x => x.p.id) : [] });
+    typing.remove();
+    const pick = (id: string) => local?.top.find(x => x.p.id === id)?.v.id;
+    if (r) {
+      const recs = r.products.map(x => cat.products.find(p => p.id === x.id)).filter((p): p is ProductPublic => !!p).map(p => card(p, pick(p.id), p.unit === 'm' ? Math.max(p.minCm, 100) : 1, r.lang)).join('');
+      say(`${r.text.split(/\n+/).map(p => `<p dir="auto">${esc(p)}</p>`).join('')}${recs ? `<div class="recs">${recs}</div>` : ''}`, 'bot').lang = r.lang;
+      history.push({ role: 'user', content: `[photo] ${q}` }, { role: 'assistant', content: r.text });
+      record(`[photo] ${q}`, r.text, r.lang, r.engine, r.products.map(p => p.id));
+    } else if (local) {
+      say(`<p>${esc(t('c.photoLocal'))}</p><div class="recs">${local.top.slice(0, 3).map(x => card(x.p, x.v.id, x.p.unit === 'm' ? Math.max(x.p.minCm, 100) : 1, lang())).join('')}</div><p class="cg-note">${esc(t('vis.note'))}</p>`, 'bot');
+      record(`[photo] ${q}`, t('c.photoLocal'), lang(), 'photo-on-device', local.top.slice(0, 3).map(x => x.p.id));
+    } else say(`<p>${esc(t('vis.fail'))}</p>`, 'bot');
+    busy = false;
   });
   chips.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (b) { chips.innerHTML = ''; ask(b.textContent || ''); } });
   form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); if (q) { input.value = ''; chips.innerHTML = ''; ask(q); } });

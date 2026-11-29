@@ -15,10 +15,9 @@ function kmeans(px: Lab[], k: number): { c: Lab; w: number }[] {
   }
   return cs.map((c, i) => ({ c, w: assign.filter(a => a === i).length / px.length })).sort((a, b) => b.w - a.w);
 }
-export async function run(file: File, cat: { products: ProductPublic[]; paths: Record<string, string>; fabricSeg: Record<string, string> }, t: T) {
-  const note = document.querySelector('[data-photo-note]')!, out = document.querySelector('[data-photo-results]')!;
-  let bmp: ImageBitmap;
-  try { bmp = await createImageBitmap(file); } catch { note.textContent = t('vis.fail'); return; }
+/** Dominant colours and a pattern hint of a photo, and the catalogue fabrics closest to them (on the device). */
+export async function match(file: Blob, products: ProductPublic[]) {
+  const bmp = await createImageBitmap(file);
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(bmp, 0, 0, 64, 64); bmp.close();
@@ -30,13 +29,20 @@ export async function run(file: File, cat: { products: ProductPublic[]; paths: R
   const edges = (gx + gy) / (62 * 62 * 2 * 255), dirRatio = Math.max(gx, gy) / Math.max(1, Math.min(gx, gy));
   const spread = deltaE(pal[0].c, pal[1].c);
   const guess = edges < .035 && spread < 18 ? 'solid' : dirRatio > 1.9 ? 'stripe' : edges > .09 && pal[1].w > .2 ? 'floral' : 'check';
-  const scored = cat.products.filter(p => p.material !== 'notions').flatMap(p => p.variants.map(v => {
+  const scored = products.filter(p => p.material !== 'notions').flatMap(p => p.variants.map(v => {
     const cols = [hexToLab(v.hex), ...(v.hex2 ? [hexToLab(v.hex2)] : [])];
     const colour = pal.reduce((s, q) => s + q.w * Math.min(...cols.map(x => deltaE(q.c, x))), 0);
     const patBonus = p.pattern === guess ? -6 : guess !== 'solid' && p.pattern !== 'solid' ? -2 : 0;
     return { p, v, s: colour + patBonus, colour };
   })).sort((a, b) => a.s - b.s);
   const seen = new Set<string>(), top = scored.filter(x => (seen.has(x.p.id) ? false : (seen.add(x.p.id), true))).slice(0, 8);
+  return { pal, guess, top };
+}
+export async function run(file: File, cat: { products: ProductPublic[]; paths: Record<string, string>; fabricSeg: Record<string, string> }, t: T) {
+  const note = document.querySelector('[data-photo-note]')!, out = document.querySelector('[data-photo-results]')!;
+  let r: Awaited<ReturnType<typeof match>>;
+  try { r = await match(file, cat.products); } catch { note.textContent = t('vis.fail'); return; }
+  const { pal, guess, top } = r;
   note.textContent = `${t('vis.note')} ${t('vis.guess', { p: t(`pat.${guess}`) })}`;
   out.innerHTML = `<p class="note">${pal.map(q => `<span class="badge" style="color:#221E1A;background:${labHex(q.c)}">${Math.round(q.w * 100)} %</span>`).join(' ')}</p><div class="grid">${top.map(x => miniCard({ ...x.p, variants: [x.v, ...x.p.variants.filter(v => v.id !== x.v.id)] }, cat, t)).join('')}</div>`;
   void esc; void productHref;

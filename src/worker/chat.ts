@@ -14,11 +14,19 @@ export interface Env {
   ASSETS: { fetch(r: Request | string | URL): Promise<Response> };
   AI?: { run(model: string, input: unknown): Promise<unknown> };
   DB?: D1;
-  GROQ_API_KEY?: string; GROQ_MODEL?: string; XAI_API_KEY?: string; XAI_MODEL?: string; ADMIN_TOKEN?: string;
+  GROQ_API_KEY?: string; GROQ_MODEL?: string; GROQ_VISION_MODEL?: string; XAI_API_KEY?: string; XAI_MODEL?: string; ADMIN_TOKEN?: string;
 }
 export interface Ctx { waitUntil(p: Promise<unknown>): void }
-type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
 
+/** Constant-time comparison of two secrets (both hashed first, so lengths never leak). */
+export async function same(a: string, b: string) {
+  const enc = new TextEncoder(), h = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+  const [x, y] = await Promise.all([h(a), h(b)]);
+  let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
 export const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 const eur = (m: number) => (m / 100).toFixed(2);
 
@@ -50,7 +58,7 @@ const ship = () => {
   return [...by].map(([k, c]) => `${c.join(', ')}: ${k}`).join('; ');
 };
 
-function system(products: ProductPublic[], best: string[], l: Lang, country: string | null, today: string) {
+function system(products: ProductPublic[], best: string[], l: Lang, country: string | null, today: string, photo = false) {
   const ev = eventOn(today);
   const order = [...best.map(id => products.find(p => p.id === id)!).filter(Boolean), ...products.filter(p => !best.includes(p.id))];
   return `You are Lina, the friendly fabric advisor of Linoré, an online shop selling fabric by the metre from France to Europe. This website is a demonstration: no real order or payment happens.
@@ -75,7 +83,9 @@ Shop facts:
 - On the website: a fabric calculator (how many metres for a project), a 3D drape preview and a 10 cm scale on each fabric page, search by photo, sewing guides, favourites and a customer account.
 
 Catalogue (id | name | composition and weave | facts | price | good for | colours)${best.length ? '; the first ones match the customer\'s words best' : ''}:
-${order.map(p => line(p, l)).join('\n')}`;
+${order.map(p => line(p, l)).join('\n')}${photo ? `
+
+The customer attached a photo of a fabric, a garment or a room they like. Start with one short sentence on what you see (colour, pattern, the kind of fabric it looks like). Then recommend up to 3 catalogue fabrics that come closest, with [[id]] markers. The customer's phone measured colours and pattern and ranked these closest: ${best.slice(0, 6).join(', ')}. Prefer them when they fit what you see. Never claim an exact match: say these are the closest in our catalogue.` : ''}`;
 }
 
 // ---------- models, tried in order; a busy or failing one rests for a while ----------
@@ -101,31 +111,34 @@ async function openAiCompatible(url: string, key: string, model: string, message
   if (!r.ok) throw Object.assign(new Error(`http ${r.status} ${(await r.text()).slice(0, 160)}`), { restAt: Date.now() + 600_000 });
   return textOf(await r.json());
 }
-export const PROVIDERS: { id: string; on(e: Env): boolean; call(e: Env, m: Msg[]): Promise<string> }[] = [
+export const PROVIDERS: { id: string; vision?: boolean; on(e: Env): boolean; call(e: Env, m: Msg[], photo?: boolean): Promise<string> }[] = [
   // Gemma 4 thinks before answering by default; a chat reply needs no hidden essay, so thinking is off.
-  { id: 'gemma-4', on: e => !!e.AI, call: (e, m) => workersAi(e, '@cf/google/gemma-4-26b-a4b-it', m, { chat_template_kwargs: { enable_thinking: false } }) },
-  { id: 'groq', on: e => !!e.GROQ_API_KEY, call: (e, m) => openAiCompatible('https://api.groq.com/openai/v1/chat/completions', e.GROQ_API_KEY!, e.GROQ_MODEL || 'llama-3.3-70b-versatile', m) },
-  { id: 'mistral-small', on: e => !!e.AI, call: (e, m) => workersAi(e, '@cf/mistralai/mistral-small-3.1-24b-instruct', m) },
+  { id: 'gemma-4', vision: true, on: e => !!e.AI, call: (e, m) => workersAi(e, '@cf/google/gemma-4-26b-a4b-it', m, { chat_template_kwargs: { enable_thinking: false } }) },
+  { id: 'groq', vision: true, on: e => !!e.GROQ_API_KEY, call: (e, m, photo) => openAiCompatible('https://api.groq.com/openai/v1/chat/completions', e.GROQ_API_KEY!, photo ? e.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct' : e.GROQ_MODEL || 'llama-3.3-70b-versatile', m) },
+  { id: 'mistral-small', vision: true, on: e => !!e.AI, call: (e, m) => workersAi(e, '@cf/mistralai/mistral-small-3.1-24b-instruct', m) },
   { id: 'grok', on: e => !!e.XAI_API_KEY, call: (e, m) => openAiCompatible('https://api.x.ai/v1/chat/completions', e.XAI_API_KEY!, e.XAI_MODEL || 'grok-3-mini', m) },
 ];
 
 // ---------- checks on every answer ----------
 const MONEY = /€\s?(\d{1,5}(?:[.,]\d{1,2})?)|(\d{1,5}(?:[.,]\d{1,2})?)\s?(?:€|eur\b|euros?\b)/gi;
 const FOREIGN = /\$\s?\d|\d\s?(?:\$|usd\b|dollars?\b|£|gbp\b)/i;
-export function check(raw: string, products: ProductPublic[]): { ok: true; text: string; ids: string[]; handoff: boolean } | { ok: false; why: string } {
+export function check(raw: string, products: ProductPublic[], l: Lang = 'fr'): { ok: true; text: string; ids: string[]; handoff: boolean } | { ok: false; why: string } {
   let t = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*?<\/think>/i, '').trim();
   const ids: string[] = []; let handoff = false;
-  t = t.replace(/\[\[\s*([a-z0-9-]+)\s*\]\]/gi, (_, id: string) => {
+  // markers after the last sentence become cards; a marker inside a sentence is replaced by the fabric's name
+  t = t.replace(/\[\[\s*([a-z0-9-]+)\s*\]\]/gi, (m: string, id: string, at: number, all: string) => {
+    const p = products.find(x => x.id === id);
     if (id.toLowerCase() === 'handoff') handoff = true;
-    else if (products.some(p => p.id === id) && !ids.includes(id)) ids.push(id);
-    else if (!products.some(p => p.id === id)) ids.push('?');
-    return '';
+    else if (p && !ids.includes(id)) ids.push(id);
+    else if (!p) ids.push('?');
+    const tail = !/[\p{L}\p{N}]/u.test(all.slice(at + m.length).replace(/\[\[[^\]]*\]\]/g, ''));
+    return tail || !p ? '' : (p.name[l] || p.name.en || p.name.fr);
   });
   if (ids.includes('?')) return { ok: false, why: 'unknown product id' };
   const allowed = new Set<number>([...products.flatMap(p => [p.priceMinor, p.compareAtMinor || 0]), ...MARKETS.flatMap(m => m.methods.map(x => x.minor))]);
   for (const m of t.matchAll(MONEY)) { const v = Math.round(parseFloat((m[1] || m[2]).replace(',', '.')) * 100); if (!allowed.has(v)) return { ok: false, why: `price ${v} not in catalogue` }; }
   if (FOREIGN.test(t)) return { ok: false, why: 'foreign currency' };
-  t = t.replace(/\*\*|__|^#+\s*/gm, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,])/g, '$1').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  t = t.replace(/\*\*|__|^#+\s*/gm, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,])/g, '$1').replace(/([:;,])\s*\.(?=\s|$)/g, '$1').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   if (!t && !ids.length) return { ok: false, why: 'empty' };
   // A fabric named in the text but not tagged still gets its card: match the quoted name, e.g. « Dune ».
   for (const p of products) {
@@ -159,8 +172,8 @@ export async function chat(req: Request, env: Env, ctx: Ctx) {
   if (origin && origin !== url.origin) return json({ error: 'forbidden' }, 403);
   if (limited(req.headers.get('cf-connecting-ip') || 'local')) return json({ fallback: true, why: 'rate' }, 429);
   const body = await req.text();
-  if (body.length > 16_000) return json({ error: 'too large' }, 413);
-  let input: { lang?: string; page?: string; sid?: string; messages?: { role: string; content: string }[] };
+  if (body.length > 600_000) return json({ error: 'too large' }, 413);
+  let input: { lang?: string; page?: string; sid?: string; messages?: { role: string; content: string }[]; image?: string; candidates?: string[] };
   try { input = JSON.parse(body); } catch { return json({ error: 'bad json' }, 400); }
   const pageLang = (input.lang && input.lang in LANGS ? input.lang : 'fr') as Lang;
   const history: Msg[] = (input.messages || []).filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
@@ -168,23 +181,31 @@ export async function chat(req: Request, env: Env, ctx: Ctx) {
   const q = history.filter(m => m.role === 'user').at(-1)?.content.trim() || '';
   if (!q) return json({ error: 'empty' }, 400);
   const products = await catalogue(env, url.origin);
-  let best: string[] = [];
-  try { best = search(products, q).matches.slice(0, 6).map(m => m.product.id); } catch { /* odd input: no ranking */ }
+  // a photo is used for this one answer only: never stored, never sent to a model that cannot see
+  const image = typeof input.image === 'string' && input.image.length < 450_000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(input.image) ? input.image : null;
+  let best: string[] = image ? (input.candidates || []).filter(id => typeof id === 'string' && products.some(p => p.id === id)).slice(0, 6) : [];
+  try { for (const m of search(products, q).matches.slice(0, 6)) if (!best.includes(m.product.id)) best.push(m.product.id); } catch { /* odd input: no ranking */ }
+  best = best.slice(0, 8);
   let cardLang: Lang = pageLang;
   try { const d = detectLang(parse(q), pageLang); if (d !== 'unsupported') cardLang = d; } catch { /* keep page language */ }
   const country = ((req as unknown as { cf?: { country?: string } }).cf?.country) || null;
   const today = new Date().toISOString().slice(0, 10);
-  const messages: Msg[] = [{ role: 'system', content: system(products, best, cardLang, country, today) }, ...history];
+  const messages: Msg[] = [{ role: 'system', content: system(products, best, cardLang, country, today, !!image) }, ...history];
+  if (image) { const last = messages[messages.length - 1]; last.content = [{ type: 'text', text: String(last.content) }, { type: 'image_url', image_url: { url: image } }]; }
   const tried: string[] = [];
+  // the owner can try one model on its own: ?provider=groq with the owner key (used to check a new key)
+  const force = url.searchParams.get('provider'), auth = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const only = force && env.ADMIN_TOKEN && auth && await same(auth, env.ADMIN_TOKEN) ? force : null;
   for (const p of PROVIDERS) {
-    if (!p.on(env) || (rest.get(p.id) || 0) > Date.now()) continue;
+    if (only && p.id !== only) continue;
+    if (!p.on(env) || (!only && (rest.get(p.id) || 0) > Date.now()) || (image && !p.vision)) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const extra: Msg[] = attempt ? [{ role: 'system', content: 'Your previous answer broke a rule (a price not in the catalogue, another currency, or an unknown id). Answer again: no prices at all, only ids from the catalogue.' }] : [];
-        const r = check(await p.call(env, [...messages, ...extra]), products);
+        const r = check(await p.call(env, [...messages, ...extra], !!image), products, cardLang);
         if (r.ok) {
-          const out = { text: r.text, products: r.ids.map(id => ({ id })), handoff: r.handoff, lang: cardLang, engine: p.id, ...(url.searchParams.has('debug') ? { tried, lastRaw } : {}) };
-          ctx.waitUntil(save(env, [new Date().toISOString(), String(input.sid || '').slice(0, 40), cardLang, country, String(input.page || '').slice(0, 200), q, r.text, r.ids.join(' '), p.id]));
+          const out = { text: r.text, products: r.ids.map(id => ({ id })), handoff: r.handoff, lang: cardLang, engine: p.id, ...(url.searchParams.has('debug') || only ? { tried, lastRaw } : {}) };
+          if (!only) ctx.waitUntil(save(env, [new Date().toISOString(), String(input.sid || '').slice(0, 40), cardLang, country, String(input.page || '').slice(0, 200), image ? `[photo] ${q}` : q, r.text, r.ids.join(' '), p.id]));
           return json(out);
         }
         tried.push(`${p.id}: ${r.why}`); lastError.set(p.id, `${new Date().toISOString()} ${r.why}`);
@@ -196,7 +217,8 @@ export async function chat(req: Request, env: Env, ctx: Ctx) {
     }
   }
   console.log('advisor fallback', JSON.stringify(tried));
-  ctx.waitUntil(save(env, [new Date().toISOString(), String(input.sid || '').slice(0, 40), cardLang, country, String(input.page || '').slice(0, 200), q, '', '', 'rules']));
+  if (only) return json({ fallback: true, tried });
+  ctx.waitUntil(save(env, [new Date().toISOString(), String(input.sid || '').slice(0, 40), cardLang, country, String(input.page || '').slice(0, 200), image ? `[photo] ${q}` : q, '', '', 'rules']));
   return json({ fallback: true });
 }
 

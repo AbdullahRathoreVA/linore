@@ -90,7 +90,7 @@ export default {
   'status.paid': 'Pagato', 'status.preparing': 'In preparazione', 'status.shipped': 'Spedito', 'status.delivered': 'Consegnato', 'status.cancelled': 'Annullato', 'status.refunded': 'Rimborsato', 'status.partially_refunded': 'Rimborsato in parte',
   'wish.title': 'I miei preferiti', 'wish.empty': 'Nessun preferito: tocca il cuore di un tessuto per ritrovarlo qui.',
   'c.open': 'Consulente', 'c.title': 'Consulente tessuti', 'c.badge': 'IA · risponde dal nostro catalogo, nella tua lingua', 'c.ph': 'Es.: un tessuto fluido per un abito estivo', 'c.send': 'Invia',
-  'c.hello': 'Ciao! Sono Lina. Chiedimi qualsiasi cosa: tessuti, cucito, spedizioni… nella tua lingua.', 'c.privacy': 'Le chat sono conservate 90 giorni per migliorare le risposte. Non condividere dati sensibili.', 'c.ask': 'Per consigliarti bene: quale progetto e quale budget al metro?',
+  'c.hello': 'Ciao! Sono Lina. Chiedimi qualsiasi cosa: tessuti, cucito, spedizioni… nella tua lingua. Puoi anche inviarmi una foto del tessuto che cerchi 📷', 'c.privacy': 'Le chat sono conservate 90 giorni per migliorare le risposte. Non condividere dati sensibili. Le foto servono solo a trovare un tessuto e non vengono conservate.', 'c.ask': 'Per consigliarti bene: quale progetto e quale budget al metro?',
   'c.chip1': 'Abito estivo', 'c.chip2': 'Tende', 'c.chip3': 'Cotone o lino?', 'c.chip4': 'Quanti metri?',
   'c.rec': 'Per {project}, guarderei: {mats}.', 'c.recAny': 'Ecco cosa si adatta meglio: {mats}.', 'c.why': 'Perché: {reasons}.',
   'c.est': 'Per questo progetto, calcola circa {len} con altezza {w} cm.', 'c.verify': 'Da verificare con il cartamodello.', 'c.add': 'Aggiungi {len}', 'c.confirm': 'Aggiungere {len} di «{name}» al carrello?',
@@ -222,4 +222,7 @@ export default {
   'su.ok': 'Benvenuto/a, {n}! Il tuo account è pronto.',
   'tick.ship': 'Consegna in Francia in {d} giorni lavorativi, da {p}',
   'home.picks': 'La selezione del momento',
+  'c.photo': 'Invia una foto',
+  'c.photoAsk': 'Trovami un tessuto come quello in questa foto',
+  'c.photoLocal': 'Ecco i tessuti più vicini per colore e motivo:',
 };

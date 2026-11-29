@@ -90,7 +90,7 @@ export default {
   'status.paid': 'Pagado', 'status.preparing': 'En preparación', 'status.shipped': 'Enviado', 'status.delivered': 'Entregado', 'status.cancelled': 'Cancelado', 'status.refunded': 'Reembolsado', 'status.partially_refunded': 'Reembolso parcial',
   'wish.title': 'Mis favoritos', 'wish.empty': 'Aún no tienes favoritos: toca el corazón de una tela para guardarla aquí.',
   'c.open': 'Asesora', 'c.title': 'Asesora de telas', 'c.badge': 'IA · responde con nuestro catálogo, en tu idioma', 'c.ph': 'Ej.: una tela fluida para un vestido de verano', 'c.send': 'Enviar',
-  'c.hello': '¡Hola! Soy Lina. Pregúntame lo que quieras: telas, costura, envíos… en tu idioma.', 'c.privacy': 'Las conversaciones se guardan 90 días para mejorar las respuestas. No compartas datos sensibles.', 'c.ask': 'Para aconsejarte bien: ¿qué proyecto y qué presupuesto por metro?',
+  'c.hello': '¡Hola! Soy Lina. Pregúntame lo que quieras: telas, costura, envíos… en tu idioma. También puedes enviarme una foto de la tela que buscas 📷', 'c.privacy': 'Las conversaciones se guardan 90 días para mejorar las respuestas. No compartas datos sensibles. Las fotos solo sirven para buscar una tela y no se guardan.', 'c.ask': 'Para aconsejarte bien: ¿qué proyecto y qué presupuesto por metro?',
   'c.chip1': 'Vestido de verano', 'c.chip2': 'Cortinas', 'c.chip3': '¿Algodón o lino?', 'c.chip4': '¿Cuántos metros?',
   'c.rec': 'Para {project}, yo miraría: {mats}.', 'c.recAny': 'Esto es lo que mejor encaja: {mats}.', 'c.why': 'Por qué: {reasons}.',
   'c.est': 'Para este proyecto, calcula unos {len} con {w} cm de ancho.', 'c.verify': 'Compruébalo con tu patrón.', 'c.add': 'Añadir {len}', 'c.confirm': '¿Añadir {len} de «{name}» a la cesta?',
@@ -222,4 +222,7 @@ export default {
   'su.ok': '¡Hola, {n}! Tu cuenta está lista.',
   'tick.ship': 'Envío en Francia en {d} días laborables, desde {p}',
   'home.picks': 'La selección del momento',
+  'c.photo': 'Enviar una foto',
+  'c.photoAsk': 'Encuéntrame una tela como la de esta foto',
+  'c.photoLocal': 'Estas son las telas más parecidas en color y estampado:',
 };
