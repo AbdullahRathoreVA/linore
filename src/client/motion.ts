@@ -5,7 +5,7 @@ import { refreshPrices } from './site.ts';
 import { eventOn } from '../config/events.ts';
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const today = () => new URLSearchParams(location.search).get('day') || new Date().toISOString().slice(0, 10);
+export const today = () => { const t = new Date(); return new URLSearchParams(location.search).get('day') || `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const activeEvent = () => {
   const forced = new URLSearchParams(location.search).get('event');
   return forced || eventOn(today())?.id || null;

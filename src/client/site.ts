@@ -5,11 +5,15 @@ import { eventOn } from '../config/events.ts';
 
 // ---------- seasonal card: the first thing a visitor sees on the first page of a visit ----------
 const qs = new URLSearchParams(location.search);
-const evNow = qs.get('event') || eventOn(qs.get('day') || new Date().toISOString().slice(0, 10))?.id || null;
+const localDay = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+const evNow = qs.get('event') || eventOn(qs.get('day') || localDay())?.id || null;
+// "opening the site": a reload, a new tab, a typed address or a link from outside; not a click inside the site
+const navType = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+const entry = !(document.referrer.startsWith(`${location.origin}/`) && navType !== 'reload') && !document.cookie.includes('linore_noev=1');
 const noPoster = ['cart', 'checkout', 'account'].includes(document.documentElement.dataset.page || '');
 let posterOpen = false;
 function openPoster(w: HTMLElement, already = false) {
-  posterOpen = true; sessionStorage.setItem('linore.ev', w.dataset.ev || '');
+  posterOpen = true;
   if (!already) { w.hidden = false; requestAnimationFrame(() => w.classList.add('on')); }
   const last = document.activeElement as HTMLElement | null;
   const close = () => { w.classList.remove('on'); setTimeout(() => { w.hidden = true; }, 300); document.removeEventListener('keydown', key); posterOpen = false; last?.focus?.(); document.dispatchEvent(new Event('linore:poster-closed')); };
@@ -25,7 +29,7 @@ function openPoster(w: HTMLElement, already = false) {
 }
 const opened = document.querySelector<HTMLElement>('.ev-wrap.on');
 if (opened) openPoster(opened, true);
-else if (evNow && !noPoster && (qs.has('event') || !sessionStorage.getItem('linore.ev'))) {
+else if (evNow && !noPoster && (qs.has('event') || entry)) {
   const pre = document.querySelector<HTMLElement>(`.ev-wrap[data-ev="${CSS.escape(evNow)}"]`);
   if (pre) openPoster(pre);
   else { posterOpen = true; import('./poster.ts').then(m => m.show()).catch(() => { posterOpen = false; }); } // an event the build did not foresee

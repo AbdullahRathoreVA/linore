@@ -46,7 +46,6 @@ ${id === 'christmas' ? '<div class="ev-snow" aria-hidden="true"></div>' : ''}
 <div class="ev-sws" aria-hidden="true">${cards}</div><div class="ev-shine" aria-hidden="true"></div></div></div>
 <button type="button" class="ev-x" data-ev-close aria-label="${esc(t('close'))}">✕</button></section>`;
   document.body.append(wrap);
-  sessionStorage.setItem('linore.ev', id);
   requestAnimationFrame(() => wrap.classList.add('on'));
   const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 350); document.removeEventListener('keydown', key); last?.focus?.(); document.dispatchEvent(new Event('linore:poster-closed')); };
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };

@@ -161,8 +161,10 @@ function posters(c: Ctx): string {
 }
 const NO_POSTER = ['cart', 'checkout', 'account'];
 // Runs while the page is still being read, so the card is already open on the first paint (no file to wait for).
-// Once per visit; ?event=<id> always shows it. The script's hash is allowed in the Content-Security-Policy.
-export const POSTER_JS = "(function(){try{var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||new Date().toISOString().slice(0,10),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e||(!f&&sessionStorage.getItem('linore.ev')))return;sessionStorage.setItem('linore.ev',e.getAttribute('data-ev'));e.hidden=false;e.className+=' on';}catch(err){}})();";
+// It opens whenever someone opens the site (reload, new tab, typed address, a link from outside), not while they
+// click from page to page inside it. ?event=<id> always shows it; the cookie linore_noev=1 hides it (browser tests).
+// The script's hash is allowed in the Content-Security-Policy.
+export const POSTER_JS = "(function(){try{if(document.cookie.indexOf('linore_noev=1')>-1)return;var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],t=new Date(),d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e)return;var n=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null,r=document.referrer,inside=!!r&&r.indexOf(location.origin+'/')===0;if(!f&&inside&&!(n&&n.type==='reload'))return;e.hidden=false;e.className+=' on';}catch(err){}})();";
 export function page(m: PageMeta, c: Ctx, body: string): string {
   const ev = NO_POSTER.includes(m.page || '') ? '' : posters(c);
   return `${head(m, c)}<body>${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;

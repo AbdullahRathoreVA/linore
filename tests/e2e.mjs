@@ -11,10 +11,10 @@ mkdirSync(SHOTS, { recursive: true });
 const server = spawn(process.execPath, ['--no-warnings', 'scripts/serve.ts', String(PORT), 'dist'], { stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 900));
 const browser = await pw.chromium.launch({ channel: 'chrome' });
-// Journeys play a visitor who has already seen the seasonal card this visit (one tap in real life);
-// journey 11 checks the card itself on a fresh visit.
+// Journeys play a visitor who already closed the seasonal card (one tap in real life; test cookie linore_noev=1);
+// journey 11 checks the card itself.
 const fresh = browser.newContext.bind(browser);
-browser.newContext = async (o = {}) => { const ctx = await fresh(o); await ctx.addInitScript(() => { try { sessionStorage.setItem('linore.ev', 'seen'); } catch { /* storage off */ } }); return ctx; };
+browser.newContext = async (o = {}) => { const ctx = await fresh(o); await ctx.addInitScript(() => { document.cookie = 'linore_noev=1; path=/'; }); return ctx; };
 const results = [];
 const run = async (name, fn) => {
   const t0 = Date.now();
@@ -198,21 +198,22 @@ await run('9 3D studio renders (or falls back) without blocking the page', async
   if (!live && !fb) throw new Error('neither 3D nor fallback');
   return live ? 'WebGL live' : 'fallback image';
 });
-await run('11 Seasonal card opens first on a fresh visit, privacy question after it, once per visit', async () => {
+await run('11 Seasonal card opens whenever the site is opened, not while browsing inside it', async () => {
   const ctx = await fresh({ ...pw.devices['Pixel 7'], locale: 'fr-FR' }); const p = await ctx.newPage();
   await p.goto(`${BASE}/fr/?day=2026-11-28`);
-  const open = await p.evaluate(() => !!document.querySelector('.ev-wrap.ev-blackfriday.on'));
-  if (!open) throw new Error('card not open on the first paint');
+  if (!(await p.evaluate(() => !!document.querySelector('.ev-wrap.ev-blackfriday.on')))) throw new Error('card not open on the first paint');
   if (await p.$('.consent')) throw new Error('privacy banner stacked on the card');
   await p.keyboard.press('Escape'); await p.waitForSelector('.consent', { timeout: 5000 });
   await p.click('.consent [data-c=reject]');
-  await p.goto(`${BASE}/fr/tissus/?day=2026-11-28`);
-  if (await p.evaluate(() => !!document.querySelector('.ev-wrap.on'))) throw new Error('card shown twice in one visit');
+  await Promise.all([p.waitForURL(/\/fr\/tissus\//), p.click('.hero .cta-row a.btn-primary')]);
+  if (await p.evaluate(() => !!document.querySelector('.ev-wrap.on'))) throw new Error('card popped up while browsing inside the site');
+  await p.reload();
+  if (!(await p.evaluate(() => !!document.querySelector('.ev-wrap.on')))) throw new Error('card missing after a reload');
   await p.goto(`${BASE}/fr/?event=christmas`);
   const xmas = await p.evaluate(() => !!document.querySelector('.ev-wrap.ev-christmas.on'));
   await ctx.close();
   if (!xmas) throw new Error('?event=christmas preview did not open');
-  return 'card first, privacy after, once per visit, Christmas preview';
+  return 'open on first paint and on reload, quiet while browsing, privacy after, Christmas preview';
 });
 await run('10 Root page picks the visitor language without trapping anyone', async () => {
   const de = await browser.newContext({ locale: 'de-DE' }); const p1 = await de.newPage(); await p1.goto(`${BASE}/`); await p1.waitForURL(/\/de\/$/); await de.close();
