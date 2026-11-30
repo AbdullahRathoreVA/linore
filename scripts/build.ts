@@ -16,6 +16,7 @@ import { path, MAT_SLUG, USE_SLUG, MATERIALS, USES, seg } from '../src/config/ro
 import * as V from '../src/views/site.ts';
 import { GUIDES } from '../src/data/guides.ts';
 import { adminHtml } from '../src/views/admin-shell.ts';
+import { screenHtml } from '../src/views/screen.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) || d;
 const MODE = arg('mode', process.env.SITE_MODE || 'demo') as 'demo' | 'production';
@@ -66,13 +67,14 @@ for (const dir of [...SRC_DIRS, 'src/data']) {
   }
 }
 const css = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s+/g, '\n').replace(/\n{2,}/g, '\n');
-const siteCss = css('src/styles/site.css'), adminCss = existsSync('src/styles/admin.css') ? css('src/styles/admin.css') : '';
-hash.update(siteCss + adminCss);
+const siteCss = css('src/styles/site.css'), adminCss = existsSync('src/styles/admin.css') ? css('src/styles/admin.css') : '', screenCss = css('src/styles/screen.css');
+hash.update(siteCss + adminCss + screenCss);
 const VERSION = hash.digest('hex').slice(0, 10);
 for (const [p, js] of compiled) w(`js/${VERSION}/${p}`, js);
 w('js/root.js', readFileSync('src/root.js', 'utf8'));
 w('css/site.css', siteCss);
 if (adminCss) w('css/admin.css', adminCss);
+w('css/screen.css', screenCss);
 
 // ---------- images ----------
 for (const p of pub) for (const v of p.variants) w(`img/sw/${v.id}.svg`, swatchSvg({ id: v.id, pattern: p.pattern, type: p.type, hex: v.hex, hex2: v.hex2, scaleCm: p.scaleCm, sheen: p.sheen, opacity: p.opacity }));
@@ -133,6 +135,8 @@ for (const l of LANG_LIST) {
 w('index.html', V.rootPage(ctxFor('fr')).replace(/\/js\/root\.js\?v=[^"]+/g, '/js/root.js'));
 w('404.html', V.notFound(ctxFor('fr')).replace(/\/js\/client\/site\.js\?v=[^"]+/g, `/js/${VERSION}/client/site.js`));
 w('admin/index.html', adminHtml(VERSION));
+// the workshop TV (private: noindex, never linked from the shop)
+w('atelier/index.html', screenHtml(VERSION));
 
 // ---------- data files ----------
 w('data/offers.json', JSON.stringify(publicOffers(db.collections)));
@@ -151,14 +155,14 @@ for (const l of LANG_LIST) {
 }
 w('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${LANG_LIST.map(l => `<sitemap><loc>${BASE}/sitemap-${l}.xml</loc><lastmod>${DEMO_TODAY}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`);
 w('robots.txt', MODE === 'production'
-  ? `# Search engines and AI assistants may read the public shop. Private areas are excluded.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /*/${seg('checkout', 'fr')}/\nDisallow: /*/${seg('cart', 'fr')}/\nDisallow: /*/${seg('account', 'fr')}/\n\nSitemap: ${BASE}/sitemap.xml\n`
-  : `# DEMO: every page also sends "noindex". Crawling stays allowed so search engines can see that instruction.\nUser-agent: *\nAllow: /\nDisallow: /admin/\n`);
+  ? `# Search engines and AI assistants may read the public shop. Private areas are excluded.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /atelier/\nDisallow: /*/${seg('checkout', 'fr')}/\nDisallow: /*/${seg('cart', 'fr')}/\nDisallow: /*/${seg('account', 'fr')}/\n\nSitemap: ${BASE}/sitemap.xml\n`
+  : `# DEMO: every page also sends "noindex". Crawling stays allowed so search engines can see that instruction.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /atelier/\n`);
 w('llms.txt', `# ${BRAND.name}\n\n> ${BRAND.descriptor.en}. ${BRAND.tagline.en}${MODE === 'demo' ? ' (DEMONSTRATION SITE: fictional products, nothing is sold.)' : ''}\n\nOnline fabric shop selling fabric by the metre (cut to the nearest 10 cm, from 50 cm), plus haberdashery. Languages: ${LANG_LIST.join(', ')}. Prices in EUR including VAT.\n\n## Key pages\n` +
   LANG_LIST.slice(0, 3).map(l => `- [${LANGS[l].name}](${BASE}${path(l)})`).join('\n') + `\n- [Fabric calculator](${BASE}${path('en', 'calc')})\n- [Guides](${BASE}${path('en', 'guides')})\n- [Help, delivery and returns](${BASE}${path('en', 'help')})\n`);
 const posterHash = createHash('sha256').update(V.POSTER_JS).digest('base64');
 const csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net; script-src 'self' 'sha256-" + posterHash + "'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
-w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: ${csp}\n${MODE === 'demo' ? '  X-Robots-Tag: noindex, nofollow\n' : ''}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/root.js\n  Cache-Control: public, max-age=300\n/css/*\n  Cache-Control: public, max-age=300\n/img/*\n  Cache-Control: public, max-age=86400\n/data/*\n  Cache-Control: public, max-age=300\n`);
-w('_redirects', `/admin /admin/ 301\n`);
+w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: ${csp}\n${MODE === 'demo' ? '  X-Robots-Tag: noindex, nofollow\n' : ''}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/atelier/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/root.js\n  Cache-Control: public, max-age=300\n/css/*\n  Cache-Control: public, max-age=300\n/img/*\n  Cache-Control: public, max-age=86400\n/data/*\n  Cache-Control: public, max-age=300\n`);
+w('_redirects', `/admin /admin/ 301\n/atelier /atelier/ 301\n`);
 w('site.webmanifest', JSON.stringify({ name: BRAND.name, short_name: BRAND.name, start_url: '/', display: 'browser', background_color: '#F6F1E7', theme_color: '#F6F1E7', icons: [{ src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
 if (existsSync('audit/latest.json')) { w('audit/latest.json', readFileSync('audit/latest.json')); if (existsSync('audit/history.json')) w('audit/history.json', readFileSync('audit/history.json')); }
 

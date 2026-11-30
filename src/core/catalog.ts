@@ -6,8 +6,8 @@ import { family } from './colour.ts';
 
 const PUBLIC_KEYS = ['id', 'type', 'material', 'construction', 'composition', 'widthCm', 'gsm', 'stretchPct', 'stretchWay', 'opacity', 'drape', 'sheen',
   'pattern', 'motif', 'scaleCm', 'repeatCm', 'direction', 'priceMinor', 'compareAtMinor', 'lowest30Minor', 'unit', 'incCm', 'minCm', 'pieceCm', 'uses', 'seasons',
-  'care', 'origin', 'certifications', 'collections', 'isNew', 'core', 'status', 'name', 'editorial', 'reviewed', 'createdAt'] as const;
-export const PRIVATE_KEYS = ['costMinor', 'supplierId', 'keywords', 'notes', 'seoTitle', 'seoDesc'];
+  'care', 'origin', 'certifications', 'collections', 'isNew', 'core', 'comingBack', 'status', 'name', 'editorial', 'reviewed', 'createdAt'] as const;
+export const PRIVATE_KEYS = ['costMinor', 'supplierId', 'keywords', 'notes', 'seoTitle', 'seoDesc', 'designNo', 'colourNo'];
 
 export function toPublic(p: ProductPrivate, rolls: Roll[], lowCm = 300, newDays = 28, today = new Date().toISOString().slice(0, 10)): ProductPublic {
   const o: Record<string, unknown> = {};
@@ -17,6 +17,8 @@ export function toPublic(p: ProductPrivate, rolls: Roll[], lowCm = 300, newDays 
   o.variants = p.variants.map(v => {
     const rs = rollsOf(rolls, p.id, v.id), max = p.unit === 'piece' ? totalFree(rs) : maxPiece(rs), tot = totalFree(rs);
     const low = p.unit === 'piece' ? tot < 5 : tot < lowCm;
+    // "back soon": shown on the site, but nothing can be ordered until the owner puts it back on sale
+    if (p.comingBack) return { id: v.id, sku: v.sku, colour: v.colour, hex: v.hex, ...(v.hex2 ? { hex2: v.hex2 } : {}), maxCm: 0, totalCm: 0, stock: 'out' };
     return { id: v.id, sku: v.sku, colour: v.colour, hex: v.hex, ...(v.hex2 ? { hex2: v.hex2 } : {}), maxCm: max, totalCm: Math.min(tot, 3000), stock: tot <= 0 || (p.unit === 'm' && max < p.minCm) ? 'out' : low ? 'low' : 'in' };
   });
   return o as unknown as ProductPublic;

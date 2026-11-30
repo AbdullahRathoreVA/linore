@@ -1,5 +1,5 @@
 // Product page: colourways, length stepper with live total, continuous-piece rule, add to basket.
-import { cart, intl, lang, loadT, toast, track } from './store.ts';
+import { cart, intl, lang, loadT, toast, track, catalog, esc } from './store.ts';
 import { checkQty, lineTotal } from '../core/money.ts';
 
 interface P { id: string; unit: 'm' | 'piece'; priceMinor: number; incCm: number; minCm: number; name: string; variants: { id: string; sku: string; colour: string; maxCm: number; totalCm?: number; stock: string }[] }
@@ -9,6 +9,12 @@ export async function init() {
   form.dataset.ready = '1';
   const t = await loadT();
   const p = JSON.parse(form.dataset.product!) as P;
+  // the demo back office of this browser may have marked this fabric finished or back soon since the page was built
+  if (localStorage.getItem('linore.db')) void catalog().then(c => {
+    const now = c.products.find(x => x.id === (p as unknown as { id: string }).id), add = form.querySelector<HTMLButtonElement>('[data-add]');
+    const say = (k: string) => { form.querySelector('[data-soon]')?.remove(); form.querySelector('[data-stock]')?.insertAdjacentHTML('afterend', `<p class="note soon" data-soon>${esc(t(k))}</p>`); if (add) add.disabled = true; form.dataset.blocked = '1'; };
+    if (!now) say('pdp.gone'); else if ((now as unknown as { comingBack?: boolean }).comingBack) { say('pdp.soon.text'); form.querySelector('[data-stock]')!.textContent = t('pdp.stock.soon'); }
+  });
   // an offer that started or ended since the page was built, or one made in the admin: same rule as the basket
   try {
     const [{ loadOffers, localDay }, { effective }, t0] = await Promise.all([import('./offers.ts'), import('../core/offers.ts'), loadT()]);
@@ -38,7 +44,7 @@ export async function init() {
     const nocont = form.querySelector<HTMLElement>('[data-nocont]');
     if (nocont) { const show = p.unit === 'm' && !split?.checked && q > v.maxCm && q <= (v.totalCm ?? 0); nocont.hidden = !show; nocont.textContent = show ? t('pdp.noCont', { len: len(q), max: len(v.maxCm) }) : ''; }
     const add = form.querySelector<HTMLButtonElement>('[data-add]')!;
-    add.disabled = !chk.ok || v.stock === 'out';
+    add.disabled = !chk.ok || v.stock === 'out' || !!form.dataset.blocked;
     qtyIn.setAttribute('aria-invalid', String(!chk.ok));
     return chk;
   };
@@ -51,7 +57,7 @@ export async function init() {
       form.querySelector('[data-colour-name]')!.textContent = t(`cn.${v.colour}`);
       const sku = document.querySelector('[data-sku]'); if (sku) sku.textContent = v.sku;
       const mx = form.querySelector('[data-max]'); if (mx) mx.textContent = t('pdp.max', { len: len(v.maxCm) });
-      form.querySelector('[data-stock]')!.textContent = t(`pdp.stock.${v.stock}`);
+      form.querySelector('[data-stock]')!.textContent = t((p as unknown as { comingBack?: boolean }).comingBack ? 'pdp.stock.soon' : `pdp.stock.${v.stock}`);
       history.replaceState(null, '', `?v=${v.id}`);
     }
     update();

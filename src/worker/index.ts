@@ -1,7 +1,8 @@
 // Linoré on Cloudflare: Cloudflare's asset layer serves the static shop; this script runs only for
-// "/" (first language from the visitor's country) and "/api/*" (AI advisor, status, owner's chat log).
+// "/" (first language from the visitor's country) and "/api/*" (AI advisor, status, owner's chat log, workshop screen).
 import { negotiate } from '../core/i18n.ts';
 import { chat, json, providers, same, type Env, type Ctx } from './chat.ts';
+import { workshop } from './workshop.ts';
 
 function root(req: Request, url: URL) {
   const cookie = req.headers.get('cookie') || '';
@@ -19,7 +20,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/' && !url.searchParams.has('stay')) return root(req, url);
     if (url.pathname === '/api/chat') return chat(req, env, ctx);
-    if (url.pathname === '/api/health') return json({ ok: true, ai: providers(env), chatLog: !!env.DB, ownerKey: !!env.ADMIN_TOKEN });
+    if (url.pathname === '/api/health') return json({ ok: true, ai: providers(env), chatLog: !!env.DB, workshop: !!env.DB, ownerKey: !!env.ADMIN_TOKEN });
     if (url.pathname === '/api/admin/chats') {
       const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
       if (!env.ADMIN_TOKEN || !env.DB || !tok || !(await same(tok, env.ADMIN_TOKEN))) return json({ error: 'unauthorized' }, 401);
@@ -27,6 +28,7 @@ export default {
       try { return json({ chats: (await env.DB.prepare('SELECT * FROM chats ORDER BY id DESC LIMIT ?').bind(limit).all()).results }); }
       catch { return json({ chats: [] }); }
     }
+    if (url.pathname === '/api/orders' || url.pathname.startsWith('/api/screen/') || url.pathname.startsWith('/api/staff/') || url.pathname.startsWith('/api/admin/screens') || url.pathname.startsWith('/api/admin/staff')) return workshop(req, env, ctx, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(req);
   },

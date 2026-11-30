@@ -139,7 +139,7 @@ await run('K Back office in French: every screen French, a fabric added in Frenc
   // screens a French owner uses: no English interface words left
   const EN = /\b(Orders|Products|Inventory|Suppliers|Purchases|Settings|Overview|Save|Add|Edit|Remove|Sign out|View as|Gross profit|Net sales|Owed to suppliers|Monthly accounts|Customers|Offers|Approvals|in stock|left|paid|draft|excl\. VAT|incl\. VAT)\b/;
   const leftovers = [];
-  for (const h of ['#/', '#/products', '#/product/new', '#/collections', '#/offers', '#/inventory', '#/orders', '#/customers', '#/chats', '#/suppliers', '#/purchases', '#/accounts', '#/settle', '#/expenses', '#/reports', '#/website', '#/marketing', '#/meta', '#/analytics', '#/search', '#/translations', '#/ai', '#/settings', '#/security']) {
+  for (const h of ['#/', '#/products', '#/product/new', '#/collections', '#/offers', '#/inventory', '#/orders', '#/customers', '#/chats', '#/suppliers', '#/purchases', '#/accounts', '#/settle', '#/expenses', '#/reports', '#/website', '#/marketing', '#/meta', '#/analytics', '#/search', '#/translations', '#/ai', '#/settings', '#/security', '#/workshop', '#/team']) {
     await fp.evaluate(x => { location.hash = x; }, h); await fp.waitForTimeout(250);
     const lines = (await fp.locator('#admin').innerText()).split('\n').filter(l => EN.test(l));
     if (lines.length) leftovers.push(`${h}: ${lines[0].slice(0, 70)}`);
@@ -163,7 +163,7 @@ await run('K Back office in French: every screen French, a fabric added in Frenc
   if (ferrs.length) throw new Error(ferrs[0]);
   await fp.screenshot({ path: `${SHOTS}/16-admin-french.png` });
   await ctx.close();
-  return '24 screens French, fabric saved, switch works';
+  return '26 screens French, fabric saved, switch works';
 });
 await run('G Analytics shows this visit with consent and its channel', async () => {
   await page.goto(`${BASE}/admin/#/analytics`); await page.waitForSelector('main');

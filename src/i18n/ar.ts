@@ -35,7 +35,7 @@ export default {
   'w.light': 'خفيف (< 130 غ/م²)', 'w.medium': 'متوسط (130 إلى 250 غ/م²)', 'w.heavy': 'ثقيل (> 250 غ/م²)', 'st.none': 'غير مطاطي', 'st.yes': 'مطاطي',
   'wd.narrow': 'أقل من 140 سم', 'wd.wide': '140 سم فأكثر', 'wd.xwide': 'عرض كبير (≥ 280 سم)',
   'empty.title': 'لا يوجد قماش مطابق… حاليًا.', 'empty.text': 'أزيلي أحد المرشحات أو اسألي المستشارة.', 'relaxed': 'وسّعنا البحث: بدون «{c}».',
-  'card.perm': '/م', 'card.piece': '/قطعة', 'card.new': 'جديد', 'card.colours': '{n} ألوان', 'card.low': 'كمية محدودة', 'card.out': 'نفد', 'card.was': 'السعر المشطوب: أدنى سعر خلال آخر 30 يومًا',
+  'card.perm': '/م', 'card.piece': '/قطعة', 'card.new': 'جديد', 'card.colours': '{n} ألوان', 'card.low': 'كمية محدودة', 'card.out': 'نفد', 'card.soon': 'يعود قريبًا', 'pdp.stock.soon': 'يعود قريبًا', 'pdp.soon.text': 'هذا القماش يعود قريبًا: لا يمكن طلبه الآن.', 'pdp.gone': 'هذا القماش لم يعد يُباع.', 'card.was': 'السعر المشطوب: أدنى سعر خلال آخر 30 يومًا',
   'pdp.facts': 'البيانات الفنية', 'pdp.composition': 'التركيب', 'pdp.width': 'العرض', 'pdp.weight': 'الوزن', 'pdp.stretch': 'المرونة', 'pdp.opacity': 'العتامة',
   'pdp.drape': 'الانسدال', 'pdp.pattern': 'النقشة', 'pdp.scale': 'حجم النقشة', 'pdp.repeat': 'تكرار النقشة', 'pdp.direction': 'الاتجاه', 'pdp.care': 'العناية', 'pdp.uses': 'مثالي لـ',
   'pdp.origin': 'المنشأ', 'pdp.certs': 'الشهادات', 'pdp.ref': 'المرجع', 'pdp.unknown': 'غير متوفر', 'pdp.noCert': 'لا توجد شهادة موثقة',

@@ -35,7 +35,7 @@ export default {
   'w.light': 'Ligera (< 130 g/m²)', 'w.medium': 'Media (130 a 250 g/m²)', 'w.heavy': 'Gruesa (> 250 g/m²)', 'st.none': 'Sin elasticidad', 'st.yes': 'Elástica',
   'wd.narrow': 'Menos de 140 cm', 'wd.wide': '140 cm o más', 'wd.xwide': 'Gran ancho (≥ 280 cm)',
   'empty.title': 'Ninguna tela coincide… por ahora.', 'empty.text': 'Quita un filtro o pregunta a la asesora.', 'relaxed': 'Búsqueda ampliada: sin «{c}».',
-  'card.perm': '/m', 'card.piece': '/ud.', 'card.new': 'Nuevo', 'card.colours': '{n} colores', 'card.low': 'Pocas unidades', 'card.out': 'Agotado', 'card.was': 'Precio tachado: el más bajo de los últimos 30 días',
+  'card.perm': '/m', 'card.piece': '/ud.', 'card.new': 'Nuevo', 'card.colours': '{n} colores', 'card.low': 'Pocas unidades', 'card.out': 'Agotado', 'card.soon': 'Vuelve pronto', 'pdp.stock.soon': 'Vuelve pronto', 'pdp.soon.text': 'Esta tela vuelve pronto: por ahora no se puede pedir.', 'pdp.gone': 'Esta tela ya no se vende.', 'card.was': 'Precio tachado: el más bajo de los últimos 30 días',
   'pdp.facts': 'Ficha técnica', 'pdp.composition': 'Composición', 'pdp.width': 'Ancho', 'pdp.weight': 'Gramaje', 'pdp.stretch': 'Elasticidad', 'pdp.opacity': 'Opacidad',
   'pdp.drape': 'Caída', 'pdp.pattern': 'Estampado', 'pdp.scale': 'Tamaño del motivo', 'pdp.repeat': 'Repetición', 'pdp.direction': 'Sentido', 'pdp.care': 'Cuidados', 'pdp.uses': 'Ideal para',
   'pdp.origin': 'Origen', 'pdp.certs': 'Certificaciones', 'pdp.ref': 'Referencia', 'pdp.unknown': 'Sin datos', 'pdp.noCert': 'Ninguna certificación documentada',

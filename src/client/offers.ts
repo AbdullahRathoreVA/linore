@@ -54,3 +54,20 @@ export const applyOffers = () => done ||= (async () => {
   }
   refreshPrices();
 })();
+
+/** In the demo, the back office of this browser may have marked a fabric finished (off the site) or back soon since the
+ * pages were built: its cards follow at once here. With a real server the next publish does the same for everyone. */
+export async function applyAvailability() {
+  if (!localStorage.getItem('linore.db')) return;
+  const cards = [...document.querySelectorAll<HTMLElement>('article.card[data-id]')];
+  if (!cards.length) return;
+  const [cat, t] = await Promise.all([catalog(), loadT()]);
+  for (const el of cards) {
+    const p = cat.products.find(x => x.id === el.dataset.id) as (typeof cat.products)[number] & { comingBack?: boolean } | undefined;
+    const holder = el.parentElement?.getAttribute('role') === 'listitem' ? el.parentElement! : el;
+    // finished: marked gone (the listing's filters, counts and sorting all skip it, whatever runs first)
+    if (!p) { el.dataset.gone = '1'; holder.hidden = true; continue; }
+    const b = el.querySelector('.card-badges');
+    if (p.comingBack && b && !b.querySelector('.badge-out')) b.insertAdjacentHTML('beforeend', `<span class="badge badge-out">${esc(t('card.soon'))}</span>`);
+  }
+}

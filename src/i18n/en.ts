@@ -35,7 +35,7 @@ export default {
   'w.light': 'Light (< 130 g/m²)', 'w.medium': 'Medium (130 to 250 g/m²)', 'w.heavy': 'Heavy (> 250 g/m²)', 'st.none': 'No stretch', 'st.yes': 'Stretch',
   'wd.narrow': 'Under 140 cm', 'wd.wide': '140 cm and over', 'wd.xwide': 'Extra wide (≥ 280 cm)',
   'empty.title': 'No fabric matches… yet.', 'empty.text': 'Remove a filter or ask the advisor.', 'relaxed': 'Search widened: without “{c}”.',
-  'card.perm': '/m', 'card.piece': '/piece', 'card.new': 'New', 'card.colours': '{n} colours', 'card.low': 'Low stock', 'card.out': 'Sold out', 'card.was': 'Crossed-out price: lowest price of the last 30 days',
+  'card.perm': '/m', 'card.piece': '/piece', 'card.new': 'New', 'card.colours': '{n} colours', 'card.low': 'Low stock', 'card.out': 'Sold out', 'card.soon': 'Back soon', 'pdp.stock.soon': 'Back soon', 'pdp.soon.text': 'This fabric is coming back soon: it cannot be ordered for now.', 'pdp.gone': 'This fabric is no longer sold.', 'card.was': 'Crossed-out price: lowest price of the last 30 days',
   'pdp.facts': 'Fabric details', 'pdp.composition': 'Composition', 'pdp.width': 'Width', 'pdp.weight': 'Weight', 'pdp.stretch': 'Stretch', 'pdp.opacity': 'Opacity',
   'pdp.drape': 'Drape', 'pdp.pattern': 'Pattern', 'pdp.scale': 'Motif size', 'pdp.repeat': 'Pattern repeat', 'pdp.direction': 'Direction', 'pdp.care': 'Care', 'pdp.uses': 'Ideal for',
   'pdp.origin': 'Origin', 'pdp.certs': 'Certifications', 'pdp.ref': 'Reference', 'pdp.unknown': 'Not provided', 'pdp.noCert': 'No documented certification',

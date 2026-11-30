@@ -16,7 +16,7 @@ main{padding:22px 24px 60px;max-width:1400px}
 .kpi{display:grid;gap:2px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none}.kpi span{font-size:12.5px;color:var(--muted)}.kpi strong{font-size:1.45rem}.kpi small{color:var(--muted);font-size:12.5px}
 a.kpi:hover{border-color:var(--ink)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px;min-width:0}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start}.grid2>.panel{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px;align-items:start}.grid2>.panel{margin-bottom:0}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:8px 10px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);font-weight:600;background:#FAF8F4;white-space:nowrap}.r{text-align:end;white-space:nowrap}
 td img{border-radius:3px}td small{color:var(--muted)}tr:last-child td{border-bottom:0}
@@ -58,3 +58,58 @@ pre{white-space:pre-wrap;font-size:12px;background:#FAF8F4;padding:10px;border-r
 /* a checkbox or radio is never stretched like a text box */
 .f input[type=checkbox],.f input[type=radio],.checks input{width:auto;min-height:0;height:auto;padding:0;margin:0;flex:none}
 .checks label{align-items:flex-start}.checks label input{margin-top:3px}
+
+/* small buttons, availability buttons on the product list */
+.btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}.btn.ghost.warn{color:var(--warn);border-color:#D9B66A}.btn.ghost.bad{color:var(--bad);border-color:#D9A497}
+.avail{display:flex;flex-wrap:wrap;gap:6px}.link.sm{font-size:12px;margin-left:6px}
+.me{font-size:13px}.small{font-size:12.5px}
+/* sign-in: one code box; the demo is folded away */
+.demo-mode{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:6px}.demo-mode summary{cursor:pointer;font-weight:600;font-size:13.5px}
+/* a code shown once */
+.pinbox{margin:12px 0;padding:14px 16px;border:2px solid var(--ok);border-radius:8px;background:#F3FAF5}.pinbox p{margin:4px 0}.pin{font:800 34px/1.1 var(--font);letter-spacing:.12em;color:var(--ok)}
+/* live workshop */
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
+.wk-o{background:var(--card);border:1px solid var(--line);border-left:6px solid #C9553C;border-radius:8px;padding:12px 14px}
+.wk-o.st-cutting{border-left-color:#C9A24A}.wk-o.st-ready{border-left-color:#5F8A5A}.wk-o.st-shipped{border-left-color:#3E5F86;opacity:.85}
+.wk-o.late{box-shadow:0 0 0 2px #E7B4A8 inset}.wk-o.late .wk-ship{color:var(--bad);font-weight:700}
+.wk-o header{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.wk-o header b{font-size:17px;letter-spacing:.02em}.wk-o .age{margin-left:auto;color:var(--muted);font-size:12.5px}
+.wk-ship{margin:6px 0;font-size:13px}
+.wk-o ul{list-style:none;margin:8px 0;padding:0}.wk-o li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px dashed var(--line);font-size:13.5px}
+.wk-o li img{width:36px;height:36px;border-radius:5px;border:1px solid var(--line);flex:none}.wk-o li span{flex:1;min-width:0}.wk-o li strong{font-size:16px;white-space:nowrap}
+.wk-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.empty{padding:22px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:8px}
+.nav-toggle{display:none}
+/* phones: the menu folds behind one button, tables scroll sideways, forms stack, touch targets grow */
+@media(max-width:860px){
+  .side{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 14px}
+  .nav-toggle{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid #5A524A;border-radius:6px;background:transparent;color:#F6F1E7;font:600 14px var(--font)}
+  .side nav{display:none;width:100%;margin-top:8px}.side.open nav{display:block}
+  .side nav ul{display:block}.side nav a{display:flex;align-items:center;min-height:44px}
+  .top{padding:10px 14px}.who{flex-wrap:wrap;gap:8px}.who select{max-width:100%}
+  main{padding:14px 14px 48px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}.actions .btn{margin:0}
+  .btn{min-height:44px}.btn.sm{min-height:38px}
+  .login-card{padding:22px 18px}
+}
+
+/* phones: each table row becomes a card, each cell shows its column name (no sideways scrolling) */
+@media(max-width:860px){
+  .tbl{border:0;background:none;overflow:visible}
+  .tbl table,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tbl tr{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+  .tbl td{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:5px 0;border:0;text-align:left;min-height:0}
+  .tbl td.r{text-align:left}
+  .tbl td[data-label]:before{content:attr(data-label);flex:none;max-width:45%;color:var(--muted);font-size:12px;font-weight:600}
+  .tbl td:not([data-label]){justify-content:flex-start}
+  .tbl td>*{max-width:100%}
+  .tbl td img{width:44px;height:44px}
+  .avail{justify-content:flex-end}
+}
+
+@media(max-width:860px){main{overflow-wrap:anywhere}}
+
+/* form fields never push a column wider than the screen (a long option in a dropdown did on phones) */
+.cols>*,.f{min-width:0}.f input,.f select,.f textarea{max-width:100%;min-width:0}
+@media(max-width:860px){.f{overflow-x:clip}}

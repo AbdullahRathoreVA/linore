@@ -33,7 +33,7 @@ export async function init() {
     return [];
   };
   const feelOk = (c: HTMLElement) => !feel || (feel === 'flowy' ? Number(c.dataset.drape) >= 4 : feel === 'crisp' ? Number(c.dataset.drape) <= 2 : feel === 'stretch' ? c.dataset.st === '1' : feel === 'warm' ? Number(c.dataset.gsm) >= 250 || c.dataset.season!.includes('winter') : true);
-  const passes = (c: HTMLElement, skip?: string) => FACETS.every(f => f === skip || !sel[f].size || val(c, f).some(v => sel[f].has(v)))
+  const passes = (c: HTMLElement, skip?: string) => !c.dataset.gone && FACETS.every(f => f === skip || !sel[f].size || val(c, f).some(v => sel[f].has(v)))
     && (!offre || c.dataset.offer === offre) && Number(c.dataset.price) <= pmax && (!Number.isFinite(pmin) || Number(c.dataset.price) >= pmin) && (!stock || c.dataset.stock !== 'out') && feelOk(c);
   const apply = () => {
     let n = 0;

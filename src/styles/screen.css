@@ -1,0 +1,111 @@
+/* Workshop TV: readable from across the room, in the Linoré colours. Sizes follow the screen width (vw) so a 32" TV
+   and a 65" TV show the same layout. Flat values first for old TV browsers, then the modern ones. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16120F;color:#F6F1E7;font-family:Figtree,'Segoe UI',system-ui,sans-serif}
+body{overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;height:11vh;padding:0 2.2vw;background:linear-gradient(90deg,#2A221C,#16120F);border-bottom:.25vw solid #9C3B2A}
+.brand svg{height:5.2vh;width:auto;display:block}
+.ttl{display:flex;flex-direction:column;align-items:center}
+.ttl #title{font:600 2.6vw/1.1 'Cormorant Garamond',Georgia,serif;letter-spacing:.02em}
+.status{font-size:1.05vw;margin-top:.4vh;padding:.15vw .8vw;border-radius:2vw;background:#2E2620;color:#CDBF9F}
+.status.ok:before{content:'';display:inline-block;width:.7vw;height:.7vw;border-radius:50%;background:#7FBF6A;margin-right:.5vw;vertical-align:.05vw;animation:pulse 2s infinite}
+.status.bad{background:#7E2A1C;color:#fff}
+.time{text-align:right}
+.clock{font:800 3.6vw/1 Figtree,sans-serif;font-variant-numeric:tabular-nums}
+.clock small{font-size:1.5vw;margin-left:.4vw;color:#C9A24A}
+.date{font-size:1.05vw;color:#CDBF9F;margin-top:.3vh}
+.btns{position:fixed;right:1vw;bottom:8.6vh;display:flex;opacity:.55}
+.btns:hover,.btns:focus-within{opacity:1}
+.btns button{margin-left:.5vw;padding:.4vw .9vw;border:1px solid #5A4C40;border-radius:2vw;background:#241E19;color:#F6F1E7;font-size:.85vw;cursor:pointer}
+.btns button:focus{outline:.2vw solid #F3D58A}
+
+.board{flex:1;display:flex;flex-direction:column;padding:1.6vh 2.2vw 0;min-height:0}
+.board.off{visibility:hidden}
+.tiles{display:-ms-grid;display:grid;grid-template-columns:repeat(6,1fr);grid-gap:1.1vw;gap:1.1vw}
+.tile{border-radius:1.1vw;padding:1.6vh 1.2vw;min-height:15vh;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 .5vw 1.4vw rgba(0,0,0,.35)}
+.tile b{font:800 4.4vw/1 Figtree,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:1.25vw;font-weight:600;opacity:.95}
+.t-today{background:linear-gradient(140deg,#3A2F27,#251E19);border:.15vw solid #5A4C40}
+.t-new{background:linear-gradient(140deg,#C9553C,#8E2E1E)}
+.t-cut{background:linear-gradient(140deg,#D9AE4E,#9A7426);color:#1B140C}
+.t-ready{background:linear-gradient(140deg,#7FA078,#4C6A48)}
+.t-ship{background:linear-gradient(140deg,#4F7DB0,#294A70)}
+.t-m{background:linear-gradient(140deg,#F3EADB,#D8C8AC);color:#221E1A}
+
+.row{flex:1;display:-ms-grid;display:grid;grid-template-columns:1.55fr 1fr;grid-gap:1.1vw;gap:1.1vw;margin-top:2vh;min-height:0}
+.latest,.next{background:#241E19;border-radius:1.1vw;padding:1.8vh 1.4vw;min-height:0;overflow:hidden;border:.12vw solid #3A3029}
+.latest h2,.next h2{margin:0 0 1.2vh;font-size:1.25vw;letter-spacing:.14em;text-transform:uppercase;color:#C9A24A}
+.lt{background:#FFF9EF;color:#221E1A;border-radius:.9vw;padding:1.6vh 1.3vw;border-left:.7vw solid #C9553C;animation:rise .6s ease}
+.lt.cutting{border-left-color:#D9AE4E}.lt.ready{border-left-color:#7FA078}.lt.shipped{border-left-color:#4F7DB0}
+.lt .no{display:flex;justify-content:space-between;align-items:baseline;margin:0}
+.lt .no b{font:800 2.6vw/1.1 Figtree,sans-serif;letter-spacing:.02em}
+.lt .no span{font-size:1.3vw;color:#6B6052}
+.lt .dest{margin:.6vh 0 0;font-size:1.25vw}
+.lt .dest .m{display:inline-block;padding:.1vw .7vw;border-radius:2vw;background:#221E1A;color:#F6EBD0;font-weight:700;font-size:1.05vw;margin-right:.4vw}
+.lt .ship{margin:.8vh 0 1vh;font-size:1.35vw;font-weight:700;color:#7A5A1E}
+.lt .ship.late{color:#B5452F}
+.lt ul,.next ol{list-style:none;margin:0;padding:0}
+.ln{display:flex;align-items:center;padding:.9vh 0;border-top:.1vw dashed #CFC3AD}
+.ln img{width:4.2vw;height:4.2vw;border-radius:.6vw;border:.1vw solid #CFC3AD;margin-right:1vw;flex:none;object-fit:cover;background:#eee}
+.ln .ref{flex:1;font-size:1.35vw;line-height:1.25}
+.ln .ref b{font-size:1.65vw}
+.ln .ref i{display:block;font-style:normal;font-size:1.05vw;color:#6B6052}
+.ln strong{font:800 2vw/1 Figtree,sans-serif;margin-left:1vw;white-space:nowrap}
+.none{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#CDBF9F}
+.none p{font:600 2.2vw/1.2 'Cormorant Garamond',Georgia,serif;margin:0 0 1vh;color:#F6F1E7}
+.none small{font-size:1.15vw}
+.next li{display:flex;align-items:center;padding:1.1vh .9vw;margin-bottom:.9vh;border-radius:.8vw;background:#2E2620;border-left:.5vw solid #C9553C;font-size:1.3vw}
+.next li.cutting{border-left-color:#D9AE4E}.next li.ready{border-left-color:#7FA078}
+.next li b{flex:1.4;font-weight:800;letter-spacing:.02em}
+.next li .when{flex:1.2;color:#E8DCC0}
+.next li .st{flex:1;font-size:1.05vw;color:#CDBF9F}
+.next li .mm{flex:.7;text-align:right;font-weight:700}
+.next li.late{background:#5A2014;border-left-color:#FF7A5C}
+.next li.late .when{color:#FFB4A2;font-weight:800;letter-spacing:.06em}
+.more{margin:.6vh 0 0;font-size:1.05vw;color:#C9A24A}
+.quiet{color:#6B6052;font-size:1.4vw}
+
+.tipbar{height:7.5vh;display:flex;align-items:center;padding:0 2.2vw;background:#1F1915;border-top:.12vw solid #3A3029;font-size:1.35vw;color:#E8DCC0}
+.tip-label{display:inline-flex;align-items:center;justify-content:center;width:2vw;height:2vw;border-radius:50%;background:#C9A24A;color:#1B140C;font-weight:800;margin-right:1vw;flex:none}
+#tip{animation:fade .6s ease}
+
+.flash{position:fixed;left:50%;top:50%;width:62vw;margin-left:-31vw;margin-top:-17vh;padding:3vh 2vw;border-radius:1.4vw;background:linear-gradient(140deg,#C9553C,#7E2A1C);color:#fff;text-align:center;box-shadow:0 2vw 6vw rgba(0,0,0,.6);opacity:0;visibility:hidden;transform:scale(.9);transition:opacity .4s,transform .4s,visibility .4s;z-index:5}
+.flash.on{opacity:1;visibility:visible;transform:none}
+.flash p{margin:0;font-size:1.6vw;letter-spacing:.2em;text-transform:uppercase}
+.flash b{display:block;font:800 5vw/1.1 Figtree,sans-serif;margin:1vh 0}
+.flash span{font-size:1.5vw}
+
+.pair{position:fixed;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;background:#16120F;z-index:6}
+.pair.on{display:flex}
+.pair-box{text-align:center;max-width:70vw}
+.pair-box svg{height:7vh;width:auto}
+.pair-box h1{font:600 3.4vw/1.2 'Cormorant Garamond',Georgia,serif;margin:2vh 0 1vh}
+.pair-box p{font-size:1.5vw;color:#E8DCC0;margin:1vh 0}
+.pair-box .note{color:#FFB4A2}
+.pair-box .code{font:800 8vw/1 Figtree,sans-serif;letter-spacing:.08em;color:#F3D58A;margin:3vh 0}
+.pair-box .small{font-size:1.1vw;color:#CDBF9F}
+.pair-box a{color:#F3D58A}
+.old{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 16px;background:#7E2A1C;color:#fff;font-size:16px}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(1vh)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* a phone or a small tablet: the same boxes, stacked, with normal scrolling */
+@media (max-width:900px){
+  body{overflow:auto;display:block}
+  .top{height:auto;flex-wrap:wrap;padding:12px 14px}.brand svg{height:28px}.ttl #title{font-size:22px}.status{font-size:12px}
+  .clock{font-size:30px}.clock small{font-size:14px}.date{font-size:12px}
+  .btns{position:static;opacity:1;width:100%;justify-content:flex-end;margin-top:8px}.btns button{font-size:12px;padding:6px 10px}
+  .board{padding:12px 14px}.tiles{grid-template-columns:repeat(2,1fr);gap:10px}.tile{min-height:0;padding:12px;border-radius:12px}.tile b{font-size:34px}.tile span{font-size:14px}
+  .row{display:block;margin-top:12px}.latest,.next{margin-bottom:12px;padding:14px;border-radius:12px}.latest h2,.next h2{font-size:13px}
+  .lt{padding:12px;border-left-width:8px;border-radius:10px}.lt .no b{font-size:24px}.lt .no span,.lt .dest,.lt .ship{font-size:14px}.lt .dest .m{font-size:12px}
+  .ln img{width:48px;height:48px;border-radius:8px;margin-right:10px}.ln .ref{font-size:14px}.ln .ref b{font-size:17px}.ln .ref i{font-size:12px}.ln strong{font-size:18px}
+  .next li{font-size:14px;padding:10px;border-left-width:6px}.next li .st,.more{font-size:12px}
+  .none p{font-size:22px}.none small{font-size:13px}
+  .tipbar{height:auto;padding:12px 14px;font-size:14px}.tip-label{width:22px;height:22px}
+  .flash{width:90vw;margin-left:-45vw}.flash p{font-size:14px}.flash b{font-size:34px}.flash span{font-size:14px}
+  .pair-box{max-width:92vw}.pair-box h1{font-size:28px}.pair-box p{font-size:15px}.pair-box .code{font-size:56px}.pair-box .small{font-size:12px}
+}

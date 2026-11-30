@@ -1,6 +1,7 @@
 // DEMO CATALOGUE: invented fabrics, prices and costs for the demonstration only.
 // costMinor/supplierId are PRIVATE (admin only); everything else may be shown to customers.
 import type { ProductPrivate, Lang } from '../core/types.ts';
+import { REFS } from './refs.ts';
 
 type V = [colour: string, hex: string, hex2?: string];
 interface Def {
@@ -200,7 +201,8 @@ export function buildCatalog(typeNames: Record<Lang, (type: string) => string>, 
       priceMinor: d.price, ...(d.was ? { compareAtMinor: d.was, lowest30Minor: d.was } : {}), unit: d.unit || 'm', incCm: 10, minCm: 50, ...(d.piece ? { pieceCm: d.piece } : {}),
       uses: d.uses, seasons: d.seasons, care: d.care, certifications: [], collections: [...(d.collections || []), ...(d.isNew ? ['nouveautes'] : [])],
       isNew: !!d.isNew, status: 'published', name, editorial: d.ed, reviewed: ['fr', 'en', 'es'], createdAt: d.created,
-      variants: d.v.map(([colour, hex, hex2], k) => ({ id: `${id}-${colour}`, sku: `LN-${prefix}-${String(i + 1).padStart(2, '0')}-${String(k + 1).padStart(2, '0')}`, colour, hex, ...(hex2 ? { hex2 } : {}) })),
+      ...(REFS[id] ? { designNo: REFS[id].design } : {}),
+      variants: d.v.map(([colour, hex, hex2], k) => ({ id: `${id}-${colour}`, sku: `LN-${prefix}-${String(i + 1).padStart(2, '0')}-${String(k + 1).padStart(2, '0')}`, colour, hex, ...(hex2 ? { hex2 } : {}), ...(REFS[id]?.colours[`${id}-${colour}`] ? { colourNo: REFS[id].colours[`${id}-${colour}`] } : {}) })),
       costMinor: d.cost, supplierId: d.sup, keywords: '', notes: '',
     };
   });

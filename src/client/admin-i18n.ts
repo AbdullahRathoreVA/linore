@@ -69,7 +69,7 @@ export function tr(s: string): string {
 export const trRows = (rows: (string | number)[][]) => rows.map(r => r.map(c => (typeof c === 'string' ? tr(c) : c)));
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'svg']);
-const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-label'];
 // a text this layer wrote is never translated again (no rule can loop on its own French)
 const written = new WeakMap<Text, string>();
 const fixText = (t: Text) => { const v = t.nodeValue || ''; if (written.get(t) === v || !/[A-Za-z]{2}/.test(v)) return; const x = tr(v); if (x !== v) { written.set(t, x); t.nodeValue = x; } };

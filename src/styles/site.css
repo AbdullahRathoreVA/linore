@@ -443,3 +443,6 @@ body.has-buybar .ev-timer{bottom:calc(84px + env(safe-area-inset-bottom))}
 .qty{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 /* calculator options: the tick box sits beside its words, like everywhere else */
 .calc-form label.check{display:flex;align-items:center;gap:10px;font-weight:500}
+
+/* a fabric finished in this browser's demo back office never shows, whatever its card's own display */
+.card[data-gone]{display:none!important}

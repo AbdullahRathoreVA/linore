@@ -35,7 +35,7 @@ export default {
   'w.light': 'Leicht (< 130 g/m²)', 'w.medium': 'Mittel (130 bis 250 g/m²)', 'w.heavy': 'Schwer (> 250 g/m²)', 'st.none': 'Nicht dehnbar', 'st.yes': 'Dehnbar',
   'wd.narrow': 'Unter 140 cm', 'wd.wide': 'Ab 140 cm', 'wd.xwide': 'Überbreite (≥ 280 cm)',
   'empty.title': 'Kein Stoff passt… noch nicht.', 'empty.text': 'Entfernen Sie einen Filter oder fragen Sie die Beraterin.', 'relaxed': 'Suche erweitert: ohne „{c}“.',
-  'card.perm': '/m', 'card.piece': '/Stück', 'card.new': 'Neu', 'card.colours': '{n} Farben', 'card.low': 'Wenig Bestand', 'card.out': 'Ausverkauft', 'card.was': 'Durchgestrichener Preis: niedrigster Preis der letzten 30 Tage',
+  'card.perm': '/m', 'card.piece': '/Stück', 'card.new': 'Neu', 'card.colours': '{n} Farben', 'card.low': 'Wenig Bestand', 'card.out': 'Ausverkauft', 'card.soon': 'Bald wieder da', 'pdp.stock.soon': 'Bald wieder da', 'pdp.soon.text': 'Dieser Stoff ist bald wieder da: Er kann gerade nicht bestellt werden.', 'pdp.gone': 'Dieser Stoff wird nicht mehr verkauft.', 'card.was': 'Durchgestrichener Preis: niedrigster Preis der letzten 30 Tage',
   'pdp.facts': 'Stoffdetails', 'pdp.composition': 'Zusammensetzung', 'pdp.width': 'Breite', 'pdp.weight': 'Gewicht', 'pdp.stretch': 'Dehnbarkeit', 'pdp.opacity': 'Blickdichte',
   'pdp.drape': 'Fall', 'pdp.pattern': 'Muster', 'pdp.scale': 'Motivgröße', 'pdp.repeat': 'Rapport', 'pdp.direction': 'Richtung', 'pdp.care': 'Pflege', 'pdp.uses': 'Ideal für',
   'pdp.origin': 'Herkunft', 'pdp.certs': 'Zertifizierungen', 'pdp.ref': 'Artikelnummer', 'pdp.unknown': 'Keine Angabe', 'pdp.noCert': 'Keine dokumentierte Zertifizierung',

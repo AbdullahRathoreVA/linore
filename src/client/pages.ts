@@ -128,6 +128,14 @@ async function checkoutPage(t: T) {
         method: (form.querySelector('input[name=method]:checked') as HTMLInputElement)?.value || '', lang: lang(), currency: LS.get('cur', 'EUR'), usdRate: rates.USD,
         createAccount: form.account.checked, marketing: form.marketing.checked, marketingWording: t('co.marketing'), attribution: attribution() });
       track('purchase', { ids: o.lines.map((l: { variantId: string }) => cat.products.find(p => p.variants.some(v => v.id === l.variantId))?.variants.find(v => v.id === l.variantId)?.sku || l.variantId), valueMinor: o.totalMinor, currency: 'EUR' }, o.number);
+      // the workshop screen shows the order within seconds: only what the team needs to cut and pack it
+      // (first name, surname initial, town, postcode, country, delivery and the fabrics), never e-mail, phone, street or payment
+      void fetch('/api/orders', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        number: o.number, method: (form.querySelector('input[name=method]:checked') as HTMLInputElement | null)?.value || '', country: form.country.value,
+        city: form.city.value.trim(), postcode: form.postcode.value.trim(), first: form.first.value.trim(), last: form.last.value.trim().charAt(0),
+        // the confirmed order lists what was bought; whether several pieces are fine is the customer's choice in the basket
+        lines: o.lines.map((l: { variantId: string; qty: number }) => ({ v: l.variantId, q: l.qty, split: !!lines.find((c: { variantId: string; split?: boolean }) => c.variantId === l.variantId)?.split })),
+      }) }).catch(() => { /* the shop never waits for the workshop screen */ });
       cart.clear(); LS.set('me', form.email.value.trim()); LS.del('checkout');
       const { invoiceNo, openInvoice } = await import('./invoice.ts');
       root().innerHTML = `<div class="panel"><h2>${esc(t('done.title', { n: o.number }))}</h2><p>${esc(t('done.text'))}</p><p class="inv-sent">${esc(t('inv.sent', { n: invoiceNo(o), e: o.email }))} <small>${esc(t('inv.sentDemo'))}</small></p><p><a class="btn btn-primary" href="${links().account}">${esc(t('done.track'))}</a> <button type="button" class="btn btn-ghost" data-inv>${esc(t('inv.pdf'))}</button> <a class="btn btn-ghost" href="/admin/#/orders/${o.id}">Admin (demo)</a></p></div>`;

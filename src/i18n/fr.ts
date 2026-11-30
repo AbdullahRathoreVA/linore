@@ -35,7 +35,7 @@ export default {
   'w.light': 'Léger (< 130 g/m²)', 'w.medium': 'Moyen (130 à 250 g/m²)', 'w.heavy': 'Épais (> 250 g/m²)', 'st.none': 'Non extensible', 'st.yes': 'Extensible',
   'wd.narrow': 'Moins de 140 cm', 'wd.wide': '140 cm et plus', 'wd.xwide': 'Grande largeur (≥ 280 cm)',
   'empty.title': 'Aucun tissu ne correspond… pour l’instant.', 'empty.text': 'Retirez un filtre ou demandez à la conseillère.', 'relaxed': 'Recherche élargie : sans « {c} ».',
-  'card.perm': '/m', 'card.piece': '/pièce', 'card.new': 'Nouveau', 'card.colours': '{n} coloris', 'card.low': 'Stock limité', 'card.out': 'Épuisé', 'card.was': 'Prix barré : prix le plus bas des 30 derniers jours',
+  'card.perm': '/m', 'card.piece': '/pièce', 'card.new': 'Nouveau', 'card.colours': '{n} coloris', 'card.low': 'Stock limité', 'card.out': 'Épuisé', 'card.soon': 'Bientôt de retour', 'pdp.stock.soon': 'Bientôt de retour', 'pdp.soon.text': 'Ce tissu revient bientôt : il ne peut pas être commandé pour le moment.', 'pdp.gone': 'Ce tissu n’est plus vendu.', 'card.was': 'Prix barré : prix le plus bas des 30 derniers jours',
   'pdp.facts': 'Fiche technique', 'pdp.composition': 'Composition', 'pdp.width': 'Largeur', 'pdp.weight': 'Grammage', 'pdp.stretch': 'Élasticité', 'pdp.opacity': 'Opacité',
   'pdp.drape': 'Tombé', 'pdp.pattern': 'Motif', 'pdp.scale': 'Taille du motif', 'pdp.repeat': 'Raccord', 'pdp.direction': 'Sens', 'pdp.care': 'Entretien', 'pdp.uses': 'Idéal pour',
   'pdp.origin': 'Origine', 'pdp.certs': 'Certifications', 'pdp.ref': 'Référence', 'pdp.unknown': 'Non renseigné', 'pdp.noCert': 'Aucune certification documentée',

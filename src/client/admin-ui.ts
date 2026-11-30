@@ -12,7 +12,7 @@ export const thisMonth = () => today().slice(0, 7);
 export const pill = (text: string, kind: 'ok' | 'warn' | 'bad' | 'info' | 'muted' = 'info') => `<span class="pill pill-${kind}">${esc(text)}</span>`;
 export function table(cols: { h: string; r?: boolean }[], rows: string[][], empty = 'Nothing here yet.') {
   if (!rows.length) return `<p class="muted">${esc(empty)}</p>`;
-  return `<div class="tbl"><table><thead><tr>${cols.map(c => `<th${c.r ? ' class="r"' : ''}>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${cols[i]?.r ? ' class="r"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tbl"><table><thead><tr>${cols.map(c => `<th${c.r ? ' class="r"' : ''}>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${cols[i]?.r ? ' class="r"' : ''}${cols[i]?.h ? ` data-label="${esc(cols[i].h)}"` : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 export const kpi = (label: string, value: string, sub = '', href = '') => `<${href ? `a href="${href}"` : 'div'} class="kpi"><span>${esc(label)}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</${href ? 'a' : 'div'}>`;
 export const field = (name: string, label: string, value: unknown = '', type = 'text', extra = '') =>

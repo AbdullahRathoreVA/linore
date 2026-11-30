@@ -35,7 +35,7 @@ export default {
   'w.light': 'Leggero (< 130 g/m²)', 'w.medium': 'Medio (130-250 g/m²)', 'w.heavy': 'Pesante (> 250 g/m²)', 'st.none': 'Non elastico', 'st.yes': 'Elastico',
   'wd.narrow': 'Meno di 140 cm', 'wd.wide': '140 cm e oltre', 'wd.xwide': 'Grande altezza (≥ 280 cm)',
   'empty.title': 'Nessun tessuto corrisponde… per ora.', 'empty.text': 'Togli un filtro o chiedi alla consulente.', 'relaxed': 'Ricerca ampliata: senza «{c}».',
-  'card.perm': '/m', 'card.piece': '/pz', 'card.new': 'Novità', 'card.colours': '{n} colori', 'card.low': 'Scorte limitate', 'card.out': 'Esaurito', 'card.was': 'Prezzo barrato: il più basso degli ultimi 30 giorni',
+  'card.perm': '/m', 'card.piece': '/pz', 'card.new': 'Novità', 'card.colours': '{n} colori', 'card.low': 'Scorte limitate', 'card.out': 'Esaurito', 'card.soon': 'Presto di nuovo disponibile', 'pdp.stock.soon': 'Presto di nuovo disponibile', 'pdp.soon.text': 'Questo tessuto torna presto: per ora non si può ordinare.', 'pdp.gone': 'Questo tessuto non è più in vendita.', 'card.was': 'Prezzo barrato: il più basso degli ultimi 30 giorni',
   'pdp.facts': 'Scheda tecnica', 'pdp.composition': 'Composizione', 'pdp.width': 'Altezza', 'pdp.weight': 'Grammatura', 'pdp.stretch': 'Elasticità', 'pdp.opacity': 'Coprenza',
   'pdp.drape': 'Caduta', 'pdp.pattern': 'Fantasia', 'pdp.scale': 'Dimensione del motivo', 'pdp.repeat': 'Rapporto', 'pdp.direction': 'Verso', 'pdp.care': 'Manutenzione', 'pdp.uses': 'Ideale per',
   'pdp.origin': 'Origine', 'pdp.certs': 'Certificazioni', 'pdp.ref': 'Codice', 'pdp.unknown': 'Non indicato', 'pdp.noCert': 'Nessuna certificazione documentata',

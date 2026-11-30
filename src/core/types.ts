@@ -9,7 +9,7 @@ export type Opacity = 'opaque' | 'semi' | 'sheer';
 export type Direction = 'none' | 'one-way' | 'nap';
 export type Costing = 'roll' | 'fifo' | 'wac';
 
-export interface Variant { id: string; sku: string; colour: string; hex: string; hex2?: string }
+export interface Variant { id: string; sku: string; colour: string; hex: string; hex2?: string; colourNo?: string }
 
 export interface ProductCore {
   id: string; type: string; material: string; construction: 'woven' | 'knit' | 'lace' | 'notion';
@@ -17,7 +17,9 @@ export interface ProductCore {
   opacity: Opacity; drape: number; sheen: number; pattern: string; motif: string; scaleCm: number; repeatCm: number; direction: Direction;
   priceMinor: number; compareAtMinor?: number; lowest30Minor?: number; unit: Unit; incCm: number; minCm: number; pieceCm?: number;
   uses: string[]; seasons: string[]; care: string[]; origin?: string; certifications: string[];
-  collections: string[]; isNew?: boolean; core?: boolean; status: 'published' | 'draft';
+  collections: string[]; isNew?: boolean; core?: boolean; status: 'published' | 'draft' | 'archived';
+  /** Sold out but coming back: stays on the site, cannot be ordered. */ comingBack?: boolean;
+  /** The supplier's design number written on the roll (private). */ designNo?: string;
   name: L10n; editorial: L10n; reviewed: Lang[]; createdAt: string;
   variants: Variant[];
 }
