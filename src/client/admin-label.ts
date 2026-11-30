@@ -3,6 +3,7 @@
 // The carrier's own label (Colissimo, Mondial Relay…, with its barcode) replaces this once an account is connected.
 import type { DB, Order } from '../core/types.ts';
 import { BRAND } from '../config/brand.ts';
+import { eur } from './admin-ui.ts';
 import { horizontal, LIGHT } from '../core/logo.ts';
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
@@ -48,7 +49,7 @@ export function watchOrders(open: (id: string) => void) {
     try { const a = new AudioContext(), g = a.createGain(); g.connect(a.destination); g.gain.value = .08; [880, 1320].forEach((f, i) => { const s = a.createOscillator(); s.frequency.value = f; s.connect(g); s.start(a.currentTime + i * .18); s.stop(a.currentTime + i * .18 + .16); }); } catch { /* no sound */ }
     document.querySelector('.new-order')?.remove();
     const b = document.createElement('div'); b.className = 'new-order'; b.setAttribute('role', 'alert');
-    b.innerHTML = `<strong>Nouvelle commande ${esc(o.number)}</strong> · ${(o.totalMinor / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} · ${esc(o.shipTo?.city || o.country)}<button type="button" class="btn" data-open>Voir et imprimer l’étiquette</button><button type="button" class="link" data-x>Fermer</button>`;
+    b.innerHTML = `<strong>New order ${esc(o.number)}</strong> · ${eur(o.totalMinor)} · ${esc(o.shipTo?.city || o.country)}<button type="button" class="btn" data-open>View and print the label</button><button type="button" class="link" data-x>Dismiss</button>`;
     document.body.append(b);
     b.querySelector('[data-open]')!.addEventListener('click', () => { b.remove(); open(o.id); });
     b.querySelector('[data-x]')!.addEventListener('click', () => b.remove());

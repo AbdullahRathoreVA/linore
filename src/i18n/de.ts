@@ -80,7 +80,7 @@ export default {
   'co.demoPay': 'Simulierte Zahlung: Es wird keine Karte abgefragt und nichts belastet.', 'co.pay': '{total} bezahlen (Simulation)', 'co.summary': 'Übersicht',
   'co.account': 'Konto mit diesen Angaben anlegen (optional)', 'co.marketing': 'Neuheiten und Tipps per E-Mail erhalten (optional, ohne Einfluss auf die Bestellung)',
   'co.terms': 'Mit der Bestellung akzeptieren Sie unsere AGB (Demo-Entwurf).', 'co.noShip': 'Wir liefern noch nicht in dieses Land. Sie können weiter stöbern.',
-  'co.reserved': 'Ihre Zuschnitte sind 15 Minuten reserviert.', 'co.req': 'Pflichtfeld', 'co.badEmail': 'Ungültige E-Mail-Adresse', 'co.badPost': 'Ungültige Postleitzahl für dieses Land',
+  'co.reserved': 'Ihre Zuschnitte sind 15 Minuten reserviert.', 'co.req': 'Pflichtfeld', 'co.badEmail': 'Ungültige E-Mail-Adresse', 'co.badPost': 'Ungültige Postleitzahl für dieses Land', 'co.badCity': 'Bitte den Ortsnamen eingeben',
   'co.ship.relay': 'Paketshop', 'co.ship.home': 'Nach Hause', 'co.shipSim': 'Demo-Tarife, noch zu bestätigen.', 'co.vatIncl': 'inkl. MwSt. {vat}',
   'done.title': 'Danke! Simulierte Bestellung {n}', 'done.text': 'Keine echte Zahlung. Die Bestellung erscheint im Demo-Adminbereich.', 'done.track': 'Meine Bestellungen',
   'acc.title': 'Mein Konto', 'acc.signin': 'Anmelden', 'acc.email': 'E-Mail', 'acc.link': 'Anmeldelink erhalten', 'acc.demo': 'Demo: Es wird keine E-Mail verschickt, Sie sind direkt angemeldet.',

@@ -80,7 +80,7 @@ export default {
   'co.demoPay': 'Simulated payment: no card is asked for and nothing is charged.', 'co.pay': 'Pay {total} (simulation)', 'co.summary': 'Order summary',
   'co.account': 'Create my account with these details (optional)', 'co.marketing': 'Receive new arrivals and advice by e-mail (optional, no effect on your order)',
   'co.terms': 'By ordering you accept our terms of sale (demo draft).', 'co.noShip': 'We do not deliver to this country yet. You can keep browsing the shop.',
-  'co.reserved': 'Your cuts are reserved for 15 minutes.', 'co.req': 'Required', 'co.badEmail': 'Invalid e-mail address', 'co.badPost': 'Invalid postcode for this country',
+  'co.reserved': 'Your cuts are reserved for 15 minutes.', 'co.req': 'Required', 'co.badEmail': 'Invalid e-mail address', 'co.badPost': 'Invalid postcode for this country', 'co.badCity': 'Enter the name of the town or city',
   'co.ship.relay': 'Pick-up point', 'co.ship.home': 'Home delivery', 'co.shipSim': 'Demo rates, to be confirmed.', 'co.vatIncl': 'including VAT {vat}',
   'done.title': 'Thank you! Simulated order {n}', 'done.text': 'No real payment. The order is visible in the demo admin area.', 'done.track': 'See my orders',
   'acc.title': 'My account', 'acc.signin': 'Sign in', 'acc.email': 'E-mail', 'acc.link': 'Send me a sign-in link', 'acc.demo': 'Demo: no e-mail is sent, you are signed in straight away.',

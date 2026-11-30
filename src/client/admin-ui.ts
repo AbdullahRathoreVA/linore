@@ -1,11 +1,12 @@
 // Small UI kit for the back office (no framework).
 import type { DB, Lang } from '../core/types.ts';
+import { alang, locale, tr, trRows } from './admin-i18n.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-export const eur = (m: number) => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(m / 100);
-export const num = (n: number, d = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: d }).format(n);
+export const eur = (m: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' }).format(m / 100);
+export const num = (n: number, d = 0) => new Intl.NumberFormat(alang() === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: d }).format(n);
 export const metres = (cm: number) => `${num(cm / 100, 2)} m`;
-export const qty = (unit: string, q: number) => (unit === 'm' ? metres(q) : `${q} pc`);
+export const qty = (unit: string, q: number) => (unit === 'm' ? metres(q) : `${q} ${alang() === 'fr' ? 'pce' : 'pc'}`);
 export const today = () => new Date().toISOString().slice(0, 10);
 export const thisMonth = () => today().slice(0, 7);
 export const pill = (text: string, kind: 'ok' | 'warn' | 'bad' | 'info' | 'muted' = 'info') => `<span class="pill pill-${kind}">${esc(text)}</span>`;
@@ -33,7 +34,7 @@ export function bars(items: [string, number][], fmt: (n: number) => string = n =
 }
 export function csv(rows: (string | number)[][]) { return rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\n'); }
 export function download(name: string, text: string, type = 'text/csv;charset=utf-8') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type })); a.download = name; a.click(); }
-export const nameOf = (db: DB, id: string, l: Lang = 'en') => { const p = db.products.find(x => x.id === id); return p ? (p.name[l] || p.name.fr || id) : id; };
+export const nameOf = (db: DB, id: string, l: Lang = alang()) => { const p = db.products.find(x => x.id === id); return p ? (p.name[l] || p.name.fr || id) : id; };
 export const idem = () => `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 export function formData(f: HTMLFormElement) {
   const o: Record<string, string> = {}, m: Record<string, string[]> = {};
@@ -47,8 +48,9 @@ export function exportBtns(btn: Element | null, get: () => { name: string; title
   const g = document.createElement('span'); g.className = 'exp';
   g.innerHTML = '<button type="button" class="btn ghost exp-x" data-x>Excel</button><button type="button" class="btn ghost exp-p" data-p>PDF</button><button type="button" class="btn ghost" data-c>CSV</button>';
   btn.replaceWith(g);
-  const sheet = async () => { const X = await import('./xlsx.ts'), t = get(); return { X, s: X.fromRows(t.name, t.title, t.rows, { sum: t.sum, accent: ['Products', 'Orders', 'Supplier statement', 'Monthly accounts', 'Journal'].indexOf(t.title) }) }; };
+  // the sheet is built from the English rows (money columns are recognised by their English headings), then shown in the chosen language
+  const sheet = async () => { const X = await import('./xlsx.ts'), t = get(), s = X.fromRows(t.name, t.title, t.rows, { sum: t.sum, accent: ['Products', 'Orders', 'Supplier statement', 'Monthly accounts', 'Journal'].indexOf(t.title) }); return { X, s: { ...s, title: tr(s.title), note: tr(s.note), cols: s.cols.map(c => ({ ...c, h: tr(c.h) })), rows: s.rows.map(r => r.map(v => (typeof v === 'string' ? tr(v) : v))), totals: s.totals?.map(v => (typeof v === 'string' ? tr(v) : v)) } }; };
   g.querySelector('[data-x]')!.addEventListener('click', async () => { const { X, s } = await sheet(); X.save(`${s.name}.xlsx`, X.xlsx([s])); });
   g.querySelector('[data-p]')!.addEventListener('click', async () => { const w = window.open('', '_blank'); const { X, s } = await sheet(); X.printSheet(s, w); });
-  g.querySelector('[data-c]')!.addEventListener('click', () => { const t = get(); download(t.name.endsWith('.csv') ? t.name : `${t.name}.csv`, csv(t.rows)); });
+  g.querySelector('[data-c]')!.addEventListener('click', () => { const t = get(); download(t.name.endsWith('.csv') ? t.name : `${t.name}.csv`, csv(trRows(t.rows))); });
 }

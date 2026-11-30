@@ -73,13 +73,17 @@ function langMenu(m: PageMeta, c: Ctx): string {
 <div class="pick" data-pick="cur"><button type="button" class="pick-btn" aria-haspopup="true" aria-expanded="false" aria-label="${esc(c.t('currency'))}"><span data-cur-label>EUR €</span></button>
 <ul class="pick-list" role="list"><li><button type="button" data-setcur="EUR">EUR €</button></li><li><button type="button" data-setcur="USD">USD $</button></li></ul></div>`;
 }
+// what the shop really sells: the menus, the drawer and the colour row are built from the products themselves
+const matsOf = (c: Ctx) => MATERIALS.filter(m => c.products.some(p => p.material === m));
+const usesOf = (c: Ctx) => USES.filter(u => c.products.some(p => p.uses.includes(u)));
+const familiesOf = (c: Ctx) => Object.keys(FAMILY_SWATCH).filter(f => c.products.some(p => p.variants.some(v => family(v.hex) === f)));
 function megaMenu(c: Ctx): string {
   const l = c.lang, t = c.t;
-  const mats = MATERIALS.filter(m => c.products.some(p => p.material === m));
+  const mats = matsOf(c);
   return `<div class="mega" id="mega-fabrics" hidden><div class="mega-inner">
 <div><p class="mega-h">${esc(t('nav.materials'))}</p><ul role="list">${mats.map(m => `<li><a href="${path(l, 'fabrics', MAT_SLUG[m][l])}">${esc(t(`mat.${m}`))}</a></li>`).join('')}</ul></div>
-<div><p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${USES.map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul></div>
-<div><p class="mega-h">${esc(t('nav.colours'))}</p><ul class="mega-colours" role="list">${Object.keys(FAMILY_SWATCH).map(f => `<li><a href="${path(l, 'fabrics')}?col=${f}"><i style="--c:${FAMILY_SWATCH[f]}"></i>${esc(t(`col.${f}`))}</a></li>`).join('')}</ul></div>
+<div><p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${usesOf(c).map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul></div>
+<div><p class="mega-h">${esc(t('nav.colours'))}</p><ul class="mega-colours" role="list">${familiesOf(c).map(f => `<li><a href="${path(l, 'fabrics')}?col=${f}"><i style="--c:${FAMILY_SWATCH[f]}"></i>${esc(t(`col.${f}`))}</a></li>`).join('')}</ul></div>
 <div class="mega-feature"><p class="mega-h">${esc(t('nav.studio'))}</p><p>${esc(t('home.studio.text'))}</p><a class="btn btn-ghost" href="${path(l, 'studio')}">${esc(t('home.studio.cta'))}</a></div>
 </div></div>`;
 }
@@ -124,8 +128,8 @@ ${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidde
 </header>
 <div class="drawer" id="drawer" hidden><div class="drawer-panel" role="dialog" aria-modal="true" aria-label="${esc(t('menu'))}"><button type="button" class="icon-btn drawer-close" aria-label="${esc(t('close'))}">${icon('close')}</button>
 <div class="drawer-prefs"><p class="mega-h">${esc(t('lang'))}</p><div class="chips">${LANG_LIST.map(x => `<a href="${m.alternates[x] || path(x)}" hreflang="${x}" lang="${x}" data-setlang="${x}"${x === c.lang ? ' aria-current="true"' : ''}>${LANGS[x].name}</a>`).join('')}</div><p class="mega-h">${esc(t('currency'))}</p><div class="chips"><button type="button" data-setcur="EUR">EUR €</button><button type="button" data-setcur="USD">USD $</button></div><p><a href="${path(l, 'account')}">${esc(t('account'))}</a> · <a href="${path(l, 'wishlist')}">${esc(t('wishlist'))}</a></p></div>
-<p class="mega-h">${esc(t('nav.materials'))}</p><ul role="list">${MATERIALS.filter(x => c.products.some(p => p.material === x)).map(x => `<li><a href="${path(l, 'fabrics', MAT_SLUG[x][l])}">${esc(t(`mat.${x}`))}</a></li>`).join('')}</ul>
-<p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${USES.map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul>
+<p class="mega-h">${esc(t('nav.materials'))}</p><ul role="list">${matsOf(c).map(x => `<li><a href="${path(l, 'fabrics', MAT_SLUG[x][l])}">${esc(t(`mat.${x}`))}</a></li>`).join('')}</ul>
+<p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${usesOf(c).map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul>
 <p class="mega-h">Linoré</p><ul role="list"><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidden'}><a href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}<li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li><li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li><li><a href="${path(l, 'help')}">${esc(t('foot.help'))}</a></li></ul>
 </div></div>`;
 }
@@ -241,7 +245,7 @@ ${picksRow(c)}
 <fieldset><legend>${esc(t('finder.q3'))}</legend><div class="chips">${[['any', ''], ['lt', '0-1200'], ['mid', '1200-2000'], ['gt', '2000-']].map(([k, v], i) => `<label class="chip"><input type="radio" name="price" value="${v}"${i === 0 ? ' checked' : ''}><span data-budget="${k}">${esc(t(`budget.${k}`, { p: money(k === 'lt' ? 1200 : 2000, 'EUR', intl(l)), a: money(1200, 'EUR', intl(l)), b: money(2000, 'EUR', intl(l)) }))}</span></label>`).join('')}</div></fieldset>
 <button class="btn btn-primary" type="submit">${esc(t('finder.go'))}</button></form></div></section>
 <section class="wrap section"><div class="section-head"><h2>${esc(t('home.new'))}</h2><a class="more" href="${path(l, 'collections', 'nouveautes')}">${esc(t('all'))}</a></div>${grid(newIn, c)}</section>
-<section class="wrap section"><div class="section-head"><h2>${esc(t('home.colours'))}</h2></div><ul class="colour-row" role="list">${Object.keys(FAMILY_SWATCH).map(f => `<li><a href="${path(l, 'fabrics')}?col=${f}"><i style="--c:${FAMILY_SWATCH[f]}"></i><span>${esc(t(`col.${f}`))}</span></a></li>`).join('')}</ul></section>
+<section class="wrap section"><div class="section-head"><h2>${esc(t('home.colours'))}</h2></div><ul class="colour-row" role="list">${familiesOf(c).map(f => `<li><a href="${path(l, 'fabrics')}?col=${f}"><i style="--c:${FAMILY_SWATCH[f]}"></i><span>${esc(t(`col.${f}`))}</span></a></li>`).join('')}</ul></section>
 <section class="wrap split section"><div class="split-card studio-card"><div><h2>${esc(t('home.studio'))}</h2><p>${esc(t('home.studio.text'))}</p><a class="btn btn-primary" href="${path(l, 'studio')}">${esc(t('home.studio.cta'))}</a><p class="note">${esc(t('studio.note'))}</p></div><img src="/img/studio-poster.svg" alt="" width="560" height="420" loading="lazy"></div>
 <div class="split-card calc-card"><div><h2>${esc(t('home.calc'))}</h2><p>${esc(t('home.calc.text'))}</p><a class="btn btn-ghost" href="${path(l, 'calc')}">${esc(t('home.calc.cta'))}</a></div><div class="tape" aria-hidden="true"></div></div></section>
 ${['fr', 'en', 'es'].includes(l) ? `<section class="wrap section"><div class="section-head"><h2>${esc(t('home.guides'))}</h2><a class="more" href="${path(l, 'guides')}">${esc(t('all'))}</a></div><ul class="guides" role="list">${GUIDES.slice(0, 3).map(g => guideCard(g, c)).join('')}</ul></section>` : ''}

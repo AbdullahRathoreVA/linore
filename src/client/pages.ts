@@ -80,7 +80,7 @@ async function checkoutPage(t: T) {
 <section class="panel"><h2>${esc(t('co.delivery'))}</h2><div class="calc-fields">${field('first', t('co.first'), 'text', 'given-name')}${field('last', t('co.last'), 'text', 'family-name')}</div>${field('address', t('co.address'), 'text', 'street-address')}
 <div class="calc-fields">${field('postcode', t('co.postcode'), 'text', 'postal-code')}${field('city', t('co.city'), 'text', 'address-level2')}</div>
 <div class="field"><label for="country">${esc(t('co.country'))}</label><select id="country" name="country" autocomplete="country" aria-describedby="country-err">${countries}</select><span class="err" id="country-err"></span></div>${field('phone', t('co.phone'), 'tel', 'tel')}
-<fieldset class="field"><legend>${esc(t('co.method'))}</legend><div data-methods></div><p class="note">${esc(t('co.shipSim'))}</p></fieldset></section>
+<fieldset class="field"><legend>${esc(t('co.method'))}</legend><div class="ship-opts" data-methods></div><p class="note">${esc(t('co.shipSim'))}</p></fieldset></section>
 <section class="panel"><h2>${esc(t('co.payment'))}</h2><p class="demo-pay">${esc(t('co.demoPay'))}</p>
 <label class="check"><input type="checkbox" name="account"> <span>${esc(t('co.account'))}</span></label><label class="check"><input type="checkbox" name="marketing"> <span>${esc(t('co.marketing'))}</span></label>
 <p class="note">${esc(t('co.terms'))}</p><p class="note">${esc(t('co.reserved'))}</p><div class="pay-row"><button class="btn pay-apple" type="submit" name="pm" value="applepay" aria-label="Apple Pay"><span aria-hidden="true"></span> Pay</button><button class="btn btn-primary" type="submit" name="pm" value="card" data-pay></button></div><p class="err" data-form-err role="alert"></p></section></div>
@@ -88,7 +88,7 @@ async function checkoutPage(t: T) {
   const form = $<HTMLFormElement>('[data-co]')!;
   const methods = () => {
     const m = market(form.country.value), box = $('[data-methods]', form)!;
-    box.innerHTML = m?.active ? m.methods.map((x, i) => `<label class="check"><input type="radio" name="method" value="${x.id}"${i === 0 ? ' checked' : ''}> <span>${esc(t(`co.ship.${x.id}`))} · ${eur(x.minor)} · ${esc(t('co.days', { a: x.days[0], b: x.days[1] }))}</span></label>`).join('') : `<p class="warn">${esc(t('co.noShip'))}</p>`;
+    box.innerHTML = m?.active ? m.methods.map((x, i) => `<label class="ship-opt"><input type="radio" name="method" value="${x.id}"${i === 0 ? ' checked' : ''}><span class="so-name">${esc(t(`co.ship.${x.id}`))}<small>${esc(t('co.days', { a: x.days[0], b: x.days[1] }))}</small></span><b class="so-price">${eur(x.minor)}</b></label>`).join('') : `<p class="warn">${esc(t('co.noShip'))}</p>`;
     summary();
   };
   const summary = () => {
@@ -115,6 +115,7 @@ async function checkoutPage(t: T) {
       else if (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value)) errs.push([k, t('co.badEmail')]);
       else if (k === 'phone' && el.value.replace(/\D/g, '').length < 8) errs.push([k, t('co.badPhone')]);
       else if (k === 'postcode' && !market(form.country.value)?.postcode.test(el.value.trim())) errs.push([k, t('co.badPost')]);
+      else if (k === 'city' && !/\p{L}/u.test(el.value)) errs.push([k, t('co.badCity')]);
     }
     for (const [k, msg] of errs) { const el = form.elements.namedItem(k) as HTMLInputElement; el.setAttribute('aria-invalid', 'true'); $(`#${k}-err`)!.textContent = msg; }
     if (errs.length) { (form.elements.namedItem(errs[0][0]) as HTMLInputElement).focus(); return; }

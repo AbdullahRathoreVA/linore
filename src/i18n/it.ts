@@ -80,7 +80,7 @@ export default {
   'co.demoPay': 'Pagamento simulato: nessuna carta richiesta, nessun addebito.', 'co.pay': 'Paga {total} (simulazione)', 'co.summary': 'Riepilogo',
   'co.account': 'Crea il mio account con questi dati (facoltativo)', 'co.marketing': 'Ricevere novità e consigli via e-mail (facoltativo, senza effetto sull’ordine)',
   'co.terms': 'Ordinando accetti le nostre condizioni di vendita (bozza demo).', 'co.noShip': 'Non spediamo ancora in questo paese. Puoi continuare a sfogliare il negozio.',
-  'co.reserved': 'I tuoi tagli sono riservati per 15 minuti.', 'co.req': 'Campo obbligatorio', 'co.badEmail': 'E-mail non valida', 'co.badPost': 'CAP non valido per questo paese',
+  'co.reserved': 'I tuoi tagli sono riservati per 15 minuti.', 'co.req': 'Campo obbligatorio', 'co.badEmail': 'E-mail non valida', 'co.badPost': 'CAP non valido per questo paese', 'co.badCity': 'Indica il nome della città',
   'co.ship.relay': 'Punto di ritiro', 'co.ship.home': 'A domicilio', 'co.shipSim': 'Tariffe demo, da confermare.', 'co.vatIncl': 'di cui IVA {vat}',
   'done.title': 'Grazie! Ordine simulato {n}', 'done.text': 'Nessun pagamento reale. L’ordine compare nell’area amministrazione della demo.', 'done.track': 'I miei ordini',
   'acc.title': 'Il mio account', 'acc.signin': 'Accedi', 'acc.email': 'E-mail', 'acc.link': 'Ricevi un link di accesso', 'acc.demo': 'Demo: nessuna e-mail inviata, accedi direttamente.',

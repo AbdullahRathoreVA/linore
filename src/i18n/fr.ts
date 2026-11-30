@@ -80,7 +80,7 @@ export default {
   'co.demoPay': 'Paiement simulé : aucune carte n’est demandée et rien n’est débité.', 'co.pay': 'Payer {total} (simulation)', 'co.summary': 'Récapitulatif',
   'co.account': 'Créer mon compte avec ces informations (facultatif)', 'co.marketing': 'Recevoir nouveautés et conseils par e-mail (facultatif, sans effet sur la commande)',
   'co.terms': 'En commandant, vous acceptez nos conditions de vente (brouillon de démonstration).', 'co.noShip': 'Nous ne livrons pas encore ce pays. Vous pouvez continuer à parcourir la boutique.',
-  'co.reserved': 'Vos coupes sont réservées pendant 15 minutes.', 'co.req': 'Champ obligatoire', 'co.badEmail': 'Adresse e-mail invalide', 'co.badPost': 'Code postal invalide pour ce pays',
+  'co.reserved': 'Vos coupes sont réservées pendant 15 minutes.', 'co.req': 'Champ obligatoire', 'co.badEmail': 'Adresse e-mail invalide', 'co.badPost': 'Code postal invalide pour ce pays', 'co.badCity': 'Indiquez le nom de la ville',
   'co.ship.relay': 'Point relais', 'co.ship.home': 'À domicile', 'co.shipSim': 'Tarifs de démonstration, à confirmer.', 'co.vatIncl': 'dont TVA {vat}',
   'done.title': 'Merci ! Commande simulée {n}', 'done.text': 'Aucun paiement réel. La commande est visible dans l’espace d’administration de la démo.', 'done.track': 'Voir mes commandes',
   'acc.title': 'Mon compte', 'acc.signin': 'Connexion', 'acc.email': 'E-mail', 'acc.link': 'Recevoir un lien de connexion', 'acc.demo': 'Démo : aucun e-mail n’est envoyé, vous êtes connectée directement.',

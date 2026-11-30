@@ -12,6 +12,7 @@ import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, 
 import { financeRoutes } from './admin-finance.ts';
 import { chats } from './admin-chats.ts';
 import { offers } from './admin-offers.ts';
+import { alang, setAlang, loadValues, watch, langSwitch, tr, type ALang } from './admin-i18n.ts';
 
 export type Role = 'owner' | 'operations' | 'staff';
 export type Page = { title: string; html: string; bind?: (root: HTMLElement) => void };
@@ -47,6 +48,11 @@ const routes: Record<string, Route> = {
   '': overview, products: productList, 'product/new': (db, role) => productEdit(db, role, ''), product: productEdit, collections, inventory, orders, order: orderDetail, customers, customer: customerDetail,
   chats: db => chats(db), offers: (db, _r, rest) => offers(db, rest), website, settings, security, ...financeRoutes,
 };
+// FR | EN: the choice is kept in this browser; French by default on a French browser
+function bindLang() {
+  document.title = tr('Linoré · Back office (demo)');
+  app.querySelectorAll<HTMLButtonElement>('[data-alang]').forEach(b => b.addEventListener('click', async () => { setAlang(b.dataset.alang as ALang); await loadValues(); render(); }));
+}
 async function render() {
   const s = session();
   if (!s) return login();
@@ -63,18 +69,20 @@ async function render() {
     const items = MODS.filter(m => m[2] === g && can(s.role, m[0]));
     return items.length ? `<p>${g}</p><ul>${items.map(([id, label]) => `<li><a href="#/${id}"${key === id || (id && key.startsWith(id.split('/')[0]) && id !== 'product/new' && key !== 'product/new') ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')}</ul>` : '';
   }).join('')}</nav></aside>
-<div class="main"><header class="top"><div><span class="demo">DEMO DATA · synthetic business · nothing is real</span></div><div class="who"><label>View as <select data-role>${(Object.keys(ROLE_LABEL) as Role[]).map(r => `<option value="${r}"${r === s.role ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label><a href="/" target="_blank" rel="noopener">Shop ↗</a><button type="button" data-logout>Sign out</button></div></header>
+<div class="main"><header class="top"><div><span class="demo">DEMO DATA · synthetic business · nothing is real</span></div><div class="who">${langSwitch()}<label>View as <select data-role>${(Object.keys(ROLE_LABEL) as Role[]).map(r => `<option value="${r}"${r === s.role ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label><a href="/" target="_blank" rel="noopener">Shop ↗</a><button type="button" data-logout>Sign out</button></div></header>
 <main><h1>${esc(page.title)}</h1>${flash}${page.html}</main></div>`;
   if (Date.now() > flashUntil) flash = '';
+  bindLang();
   app.querySelector('[data-logout]')!.addEventListener('click', async () => { await tx(d => B.audit(d, s.name, 'admin.signout', s.role, '', s.role)); sessionStorage.removeItem('linore.admin'); render(); });
   app.querySelector<HTMLSelectElement>('[data-role]')!.addEventListener('change', async e => { const role = (e.target as HTMLSelectElement).value as Role; await tx(d => B.audit(d, s.name, 'admin.role_view', role, 'demo role switch', s.role)); sessionStorage.setItem('linore.admin', JSON.stringify({ ...s, role })); render(); });
   page.bind?.(app.querySelector('main')!);
 }
 function login() {
   app.className = 'admin login';
-  app.innerHTML = `<form class="login-card" data-login><h1>Linoré back office</h1><p class="demo">Demo: sign-in happens in your browser and every figure is synthetic. In production: server-side sessions, hashed passwords or passkeys, rate limiting.</p>
+  app.innerHTML = `${langSwitch()}<form class="login-card" data-login><h1>Linoré back office</h1><p class="demo">Demo: sign-in happens in your browser and every figure is synthetic. In production: server-side sessions, hashed passwords or passkeys, rate limiting.</p>
 ${select('role', 'Role', (Object.keys(ROLE_LABEL) as Role[]).map(r => [r, ROLE_LABEL[r]]), 'owner')}${field('name', 'Your name', 'Abdullah')}${field('pin', 'Demo PIN (shown on purpose): 2026', '', 'password', 'autocomplete="off" required')}
 <button class="btn">Sign in</button><p class="err" data-err role="alert"></p></form>`;
+  bindLang();
   app.querySelector<HTMLFormElement>('[data-login]')!.addEventListener('submit', async e => {
     e.preventDefault();
     const f = formData(e.target as HTMLFormElement);
@@ -101,7 +109,7 @@ function overview(db: DB, role: Role): Page {
   const quarantine = db.rolls.filter(r => r.status === 'quarantine').length, openMonths = db.periods.filter(p => p.status === 'closed').map(p => p.month);
   const lastClosed = openMonths.sort().at(-1) || 'none';
   return { title: 'Overview', html: `<section class="kpis">${kpi('Orders today', String(todayO.length), eur(sum(todayO)) + ' excl. VAT', '#/orders')}${kpi('Orders this week', String(weekO.length), eur(sum(weekO)))}${kpi('Net sales this month', eur(rep.netSales), `${num(rep.metresSold, 1)} m sold · ${rep.unitsSold} pieces`, '#/accounts')}
-${seesCost(role) ? kpi('Gross profit this month', eur(rep.grossProfit), `${rep.grossMarginPct} % margin`, '#/accounts') : ''}${kpi('Average order (paid, incl. VAT)', eur(rep.aovMinor), `${rep.orders} orders · ${rep.newCustomers} new customers`)}${seesCost(role) ? kpi('Owed to suppliers', eur(owed), `${bal.filter(b => b.due > 0).length} suppliers outstanding`, '#/suppliers') : ''}</section>
+${seesCost(role) ? kpi('Gross profit this month', eur(rep.grossProfit), `${num(rep.grossMarginPct, 1)} % margin`, '#/accounts') : ''}${kpi('Average order (paid, incl. VAT)', eur(rep.aovMinor), `${rep.orders} orders · ${rep.newCustomers} new customers`)}${seesCost(role) ? kpi('Owed to suppliers', eur(owed), `${bal.filter(b => b.due > 0).length} suppliers outstanding`, '#/suppliers') : ''}</section>
 <section class="panel"><h2>Net sales, last 30 days</h2>${spark(rev, 600, 70)}<p class="muted">Synthetic history from 1 June 2026, plus any order you place in the demo shop.</p></section>
 <section class="grid2"><div class="panel"><h2>Needs attention</h2><ul class="alerts">
 <li>${pill(String(low.length), low.length ? 'warn' : 'ok')} colourways under ${metres(db.settings.lowStockCm)} <a href="#/inventory">Inventory</a></li>
@@ -119,7 +127,7 @@ function productList(db: DB, role: Role): Page {
     const free = p.variants.reduce((s, v) => s + totalFree(rollsOf(db.rolls, p.id, v.id)), 0);
     const marginPct = p.costMinor ? Math.round((1 - p.costMinor / (p.priceMinor / (1 + db.settings.vatBp / 10000))) * 100) : 0;
     return [`<img src="/img/sw/${p.variants[0]?.id}.svg" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">`, `<a href="#/product/${p.id}">${esc(p.name.fr || p.id)}</a><br><small>${esc(p.variants.map(v => v.sku).join(' · '))}</small>`,
-      esc(p.material), `${eur(p.priceMinor)}${p.unit === 'm' ? '/m' : ''}`, seesCost(role) ? `${eur(p.costMinor)} <small>${marginPct} %</small>` : '·', qty(p.unit, free),
+      esc(p.material), `${eur(p.priceMinor)}${p.unit === 'm' ? '/m' : ''}`, seesCost(role) ? `${eur(p.costMinor)} <small>${num(marginPct, 1)} %</small>` : '·', qty(p.unit, free),
       p.status === 'published' ? pill('Published', 'ok') : pill('Draft', 'muted'), LANG_LIST.map(l => p.reviewed.includes(l) ? pill(l, 'ok') : p.name[l] ? pill(l, 'warn') : pill(l, 'bad')).join(' ')];
   });
   return { title: `Products (${db.products.length})`, html: `<p class="actions"><a class="btn" href="#/product/new">Add a fabric</a><button class="btn ghost" data-export>Export CSV</button><label class="btn ghost">Import CSV<input type="file" accept=".csv" data-import hidden></label></p>
@@ -146,7 +154,9 @@ function productEdit(db: DB, role: Role, id: string): Page {
   const base = src || (dup ? db.products.find(p => p.id === dup) : null);
   const p: Partial<ProductPrivate> = base ? structuredClone(base) : { type: 'poplin', material: 'cotton', composition: [['cotton', 100]], widthCm: 145, gsm: 120, drape: 3, sheen: 0, opacity: 'opaque', pattern: 'solid', unit: 'm', incCm: 10, minCm: 50, uses: [], seasons: [], care: ['w30'], variants: [{ id: '', sku: '', colour: 'ecru', hex: '#EFE6D2' }], status: 'draft', name: {}, editorial: {}, reviewed: [], priceMinor: 0, costMinor: 0, supplierId: db.suppliers[0]?.id || '' };
   if (dup && !src) { p.name = { fr: `${p.name?.fr || ''} (copie)` }; p.reviewed = []; p.status = 'draft'; }
-  const compStr = (p.composition || []).map(([f, n]) => `${n} ${f}`).join(', ');
+  // fibres in the chosen language (the form reads French or English names)
+  const FIB: Record<string, string> = { cotton: 'coton', linen: 'lin', silk: 'soie', wool: 'laine', elastane: 'élasthanne' };
+  const compStr = (p.composition || []).map(([f, n]) => `${n} ${alang() === 'fr' ? FIB[f] || f : f}`).join(', ');
   const variants = (p.variants || []).map((v, i) => `<div class="vrow">${field(`v_colour`, `Colour key #${i + 1}`, v.colour)}${field('v_hex', 'Main colour', v.hex, 'color')}${field('v_hex2', 'Motif colour', v.hex2 || v.hex, 'color')}<input type="hidden" name="v_id" value="${esc(v.id)}"></div>`).join('');
   const html = `<form class="panel form" data-product><input type="hidden" name="id" value="${esc(src?.id || '')}">
 <h2>Basics</h2><div class="cols">${field('name_fr', 'Name (French, reference language)', p.name?.fr || '', 'text', 'required')}${select('type', 'Fabric type', TYPES.map(t => [t, t]), p.type)}${select('material', 'Category (material)', MATS.map(m => [m, m]), p.material)}${select('supplierId', 'Supplier (private)', db.suppliers.map(s => [s.id, s.name]), p.supplierId)}</div>
@@ -332,5 +342,7 @@ function security(db: DB): Page {
 window.addEventListener('hashchange', () => render());
 // a new order placed in the shop (this browser's demo) rings here with its parcel label one click away
 void import('./admin-label.ts').then(m => m.watchOrders(id => { location.hash = `#/order/${id}`; }));
-render();
+document.documentElement.lang = alang();
+watch(document.body);
+void loadValues().finally(() => render());
 void maxPiece;

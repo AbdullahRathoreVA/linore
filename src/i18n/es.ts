@@ -80,7 +80,7 @@ export default {
   'co.demoPay': 'Pago simulado: no se pide ninguna tarjeta y no se cobra nada.', 'co.pay': 'Pagar {total} (simulación)', 'co.summary': 'Resumen',
   'co.account': 'Crear mi cuenta con estos datos (opcional)', 'co.marketing': 'Recibir novedades y consejos por e-mail (opcional, no afecta al pedido)',
   'co.terms': 'Al pedir aceptas nuestras condiciones de venta (borrador de demostración).', 'co.noShip': 'Todavía no enviamos a este país. Puedes seguir viendo la tienda.',
-  'co.reserved': 'Tus cortes quedan reservados 15 minutos.', 'co.req': 'Campo obligatorio', 'co.badEmail': 'E-mail no válido', 'co.badPost': 'Código postal no válido para este país',
+  'co.reserved': 'Tus cortes quedan reservados 15 minutos.', 'co.req': 'Campo obligatorio', 'co.badEmail': 'E-mail no válido', 'co.badPost': 'Código postal no válido para este país', 'co.badCity': 'Indique el nombre de la ciudad',
   'co.ship.relay': 'Punto de recogida', 'co.ship.home': 'A domicilio', 'co.shipSim': 'Tarifas de demostración, por confirmar.', 'co.vatIncl': 'IVA incluido {vat}',
   'done.title': '¡Gracias! Pedido simulado {n}', 'done.text': 'Sin pago real. El pedido aparece en el panel de administración de la demo.', 'done.track': 'Ver mis pedidos',
   'acc.title': 'Mi cuenta', 'acc.signin': 'Iniciar sesión', 'acc.email': 'E-mail', 'acc.link': 'Recibir un enlace de acceso', 'acc.demo': 'Demo: no se envía ningún e-mail, entras directamente.',

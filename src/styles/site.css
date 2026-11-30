@@ -47,10 +47,10 @@ p{margin:0 0 1em}a{color:var(--bleu);text-underline-offset:.18em;text-decoration
 .suggest small{color:var(--chanvre)}
 .nav{display:none}
 .mega{position:absolute;inset-inline:0;top:100%;background:var(--ecru);border-block:1px solid var(--toile);box-shadow:var(--shadow)}
-.mega-inner{max-width:1240px;margin-inline:auto;padding:28px clamp(16px,4vw,40px);display:grid;grid-template-columns:repeat(3,1fr) 1.2fr;gap:32px}
+.mega-inner{max-width:1240px;margin-inline:auto;padding:28px clamp(16px,4vw,40px);display:grid;grid-template-columns:1fr 1fr 1.6fr 1.1fr;gap:32px}
 .mega ul{list-style:none;margin:0;padding:0}.mega li a{display:block;padding:5px 0;color:var(--encre);text-decoration:none}.mega li a:hover{color:var(--garance)}
 .mega-h{font:600 12px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--bronze);margin:0 0 10px}
-.mega-colours{columns:2}.mega-colours i,.colour-row i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);border:1px solid rgba(34,30,26,.2);vertical-align:-2px;margin-inline-end:8px}
+.mega-colours{columns:2;column-gap:18px}.mega-colours li{break-inside:avoid}.mega-colours i,.colour-row i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);border:1px solid rgba(34,30,26,.2);vertical-align:-2px;margin-inline-end:8px}
 .mega-feature{background:var(--toile2);padding:20px}
 .drawer{position:fixed;inset:0;z-index:70;background:rgba(34,30,26,.4)}
 .drawer-panel{position:absolute;inset-block:0;inset-inline-start:0;width:min(86vw,380px);background:var(--lin);padding:20px 22px;overflow:auto}
@@ -194,8 +194,8 @@ body.has-buybar .concierge-launch{bottom:calc(84px + env(safe-area-inset-bottom)
 .cg-form{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--toile)}.cg-form input{flex:1;min-width:0;min-height:48px;border:1px solid var(--toile);border-radius:var(--r);padding:0 12px;font:16px var(--sans);background:var(--ecru)}
 /* forms and app pages */
 .field{display:grid;gap:5px;margin-bottom:12px}.field label{font-weight:600;font-size:14.5px}
-.field input,.field select,.calc-form select,.calc-form input,.studio-controls select{min-height:48px;width:100%;border:1px solid #CFC3AD;border-radius:var(--r);background:var(--ecru);padding:0 12px;font:16px var(--sans);color:var(--encre)}
-.field input:focus,.field select:focus{outline:2px solid var(--bleu);outline-offset:0;border-color:var(--bleu)}
+.field input:not([type=radio]):not([type=checkbox]),.field select,.calc-form select,.calc-form input:not([type=radio]):not([type=checkbox]),.studio-controls select{min-height:48px;width:100%;border:1px solid #CFC3AD;border-radius:var(--r);background:var(--ecru);padding:0 12px;font:16px var(--sans);color:var(--encre)}
+.field input:not([type=radio]):not([type=checkbox]):focus,.field select:focus{outline:2px solid var(--bleu);outline-offset:0;border-color:var(--bleu)}
 .field .err{color:var(--garance2);font-size:13.5px}.field [aria-invalid=true]{border-color:var(--garance)}
 .panel{padding:clamp(18px,2.5vw,28px);background:var(--ecru);border:1px solid var(--toile);border-radius:var(--r);margin-bottom:18px}
 .two{display:grid;gap:22px}@media(min-width:960px){.two{grid-template-columns:1.5fr 1fr;align-items:start}}
@@ -429,3 +429,17 @@ body.has-buybar .ev-timer{bottom:calc(84px + env(safe-area-inset-bottom))}
 
 /* the product page never gets wider than a narrow phone */
 .pdp>*,fieldset{min-width:0}.buy-form{grid-template-columns:minmax(0,1fr)}
+
+/* delivery choices: one clear card per option, the radio on the left, the price on the right */
+.ship-opts{display:grid;gap:8px}
+.ship-opt{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid #CFC3AD;border-radius:var(--r);background:var(--ecru);cursor:pointer}
+.ship-opt input{width:20px;height:20px;margin:0;accent-color:var(--garance)}
+.ship-opt:has(input:checked){border-color:var(--garance);box-shadow:inset 0 0 0 1px var(--garance);background:#fff}
+.ship-opt:has(input:focus-visible){outline:2px solid var(--bleu);outline-offset:2px}
+.so-name{font-weight:600;font-size:15px;line-height:1.3}.so-name small{display:block;margin-top:2px;font-weight:400;font-size:13.5px;color:var(--chanvre)}
+.so-price{font-size:15px;white-space:nowrap}
+
+/* the length row: label and the − / + box side by side with room between them */
+.qty{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+/* calculator options: the tick box sits beside its words, like everywhere else */
+.calc-form label.check{display:flex;align-items:center;gap:10px;font-weight:500}

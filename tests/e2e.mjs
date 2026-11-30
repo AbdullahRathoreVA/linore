@@ -55,6 +55,7 @@ await run('1 Beginner (FR desktop): home → filter → product → length → b
   return `order ${orderNo}, ${shown} sage fabrics`;
 });
 await run('Owner sign-in and order visible in the back office (scenario C)', async () => {
+  await page.evaluate(() => localStorage.setItem('linore.adminLang', 'en'));
   await page.goto(`${BASE}/admin/`);
   await page.fill('input[name=pin]', '2026'); await page.locator('[data-login] button').click();
   await page.waitForSelector('.kpis');
@@ -127,6 +128,42 @@ await run('J Meta Ads: break-even shown, nothing can be launched', async () => {
   if (!/Break-even/.test(t)) throw new Error('no break-even');
   if (await page.getByRole('button', { name: /launch|publish|spend/i }).count()) throw new Error('a launch button exists');
   return 'preparation only';
+});
+await run('K Back office in French: every screen French, a fabric added in French, FR | EN switch', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'fr-FR' });
+  const fp = await ctx.newPage(); const ferrs = errorsOf(fp);
+  fp.on('dialog', d => d.dismiss());
+  await fp.goto(`${BASE}/admin/`); await fp.waitForSelector('[data-login]');
+  if (!(await fp.locator('[data-login] h1').innerText()).includes('Back-office')) throw new Error('sign-in card not French');
+  await fp.fill('input[name=pin]', '2026'); await fp.locator('[data-login] button').click(); await fp.waitForSelector('.kpis');
+  // screens a French owner uses: no English interface words left
+  const EN = /\b(Orders|Products|Inventory|Suppliers|Purchases|Settings|Overview|Save|Add|Edit|Remove|Sign out|View as|Gross profit|Net sales|Owed to suppliers|Monthly accounts|Customers|Offers|Approvals|in stock|left|paid|draft|excl\. VAT|incl\. VAT)\b/;
+  const leftovers = [];
+  for (const h of ['#/', '#/products', '#/product/new', '#/collections', '#/offers', '#/inventory', '#/orders', '#/customers', '#/chats', '#/suppliers', '#/purchases', '#/accounts', '#/settle', '#/expenses', '#/reports', '#/website', '#/marketing', '#/meta', '#/analytics', '#/search', '#/translations', '#/ai', '#/settings', '#/security']) {
+    await fp.evaluate(x => { location.hash = x; }, h); await fp.waitForTimeout(250);
+    const lines = (await fp.locator('#admin').innerText()).split('\n').filter(l => EN.test(l));
+    if (lines.length) leftovers.push(`${h}: ${lines[0].slice(0, 70)}`);
+  }
+  if (leftovers.length) throw new Error(`English left: ${leftovers.slice(0, 3).join(' | ')}`);
+  // add a fabric the way the cousin will: French name, French fibre names, a colourway
+  await fp.evaluate(() => { location.hash = '#/product/new'; }); await fp.waitForSelector('main form');
+  await fp.fill('[name=name_fr]', 'Coton test KFR'); await fp.fill('[name=composition]', '100 coton');
+  await fp.fill('[name=price]', '12,90');
+  await fp.locator('main form p.actions button.btn').first().click(); await fp.waitForTimeout(600);
+  const flash = (await fp.locator('.flash').first().innerText().catch(() => '')).trim();
+  if (!/Tissu créé/.test(flash)) throw new Error(`no French confirmation: "${flash}"`);
+  await fp.evaluate(() => { location.hash = '#/products'; }); await fp.waitForTimeout(300);
+  if (!(await fp.locator('main').innerText()).includes('Coton test KFR')) throw new Error('fabric not in the list');
+  // FR | EN switch both ways, kept for the next visit
+  const h1Is = t => fp.waitForFunction(x => (document.querySelector('main h1')?.textContent || '').startsWith(x), t, { timeout: 5000 }).then(() => true, () => false);
+  await fp.click('[data-alang=en]');
+  if (!(await h1Is('Products'))) throw new Error(`EN switch did not apply (h1: ${await fp.locator('main h1').innerText()})`);
+  await fp.click('[data-alang=fr]');
+  if (!(await h1Is('Produits'))) throw new Error(`FR switch did not apply (h1: ${await fp.locator('main h1').innerText()})`);
+  if (ferrs.length) throw new Error(ferrs[0]);
+  await fp.screenshot({ path: `${SHOTS}/16-admin-french.png` });
+  await ctx.close();
+  return '24 screens French, fabric saved, switch works';
 });
 await run('G Analytics shows this visit with consent and its channel', async () => {
   await page.goto(`${BASE}/admin/#/analytics`); await page.waitForSelector('main');
