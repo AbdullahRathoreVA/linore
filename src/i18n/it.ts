@@ -76,7 +76,7 @@ export default {
   'cart.shipLater': 'Calcolata al passo successivo', 'cart.total': 'Totale', 'cart.checkout': 'Procedi all’ordine', 'cart.vat': 'IVA incl.', 'cart.line': '{len} × {price}/m', 'cart.changed': 'Questo tessuto è cambiato: {msg}',
   'co.title': 'Ordine', 'co.steps': 'Dati · Spedizione · Pagamento', 'co.guest': 'Ordina senza account', 'co.haveAccount': 'Hai già un account? Accedi',
   'co.contact': 'I tuoi dati', 'co.email': 'E-mail', 'co.first': 'Nome', 'co.last': 'Cognome', 'co.address': 'Indirizzo', 'co.postcode': 'CAP', 'co.city': 'Città', 'co.country': 'Paese',
-  'co.phone': 'Telefono (facoltativo, per il corriere)', 'co.delivery': 'Spedizione', 'co.method': 'Modalità di spedizione', 'co.days': 'Da {a} a {b} giorni lavorativi', 'co.payment': 'Pagamento',
+  'co.phone': 'Telefono (per il corriere)', 'co.delivery': 'Spedizione', 'co.method': 'Modalità di spedizione', 'co.days': 'Da {a} a {b} giorni lavorativi', 'co.payment': 'Pagamento',
   'co.demoPay': 'Pagamento simulato: nessuna carta richiesta, nessun addebito.', 'co.pay': 'Paga {total} (simulazione)', 'co.summary': 'Riepilogo',
   'co.account': 'Crea il mio account con questi dati (facoltativo)', 'co.marketing': 'Ricevere novità e consigli via e-mail (facoltativo, senza effetto sull’ordine)',
   'co.terms': 'Ordinando accetti le nostre condizioni di vendita (bozza demo).', 'co.noShip': 'Non spediamo ancora in questo paese. Puoi continuare a sfogliare il negozio.',
@@ -232,4 +232,5 @@ export default {
   'tm.h': 'ore',
   'tm.m': 'min',
   'tm.s': 'sec',
+  'co.badPhone': 'Numero di telefono incompleto.',
 };

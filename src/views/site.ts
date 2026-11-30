@@ -7,6 +7,8 @@ import { weightClass } from '../core/catalog.ts';
 import { path, seg, MAT_SLUG, USE_SLUG, MATERIALS, USES, type RouteKey } from '../config/routes.ts';
 import { BRAND } from '../config/brand.ts';
 import { eventsOf } from '../config/events.ts';
+import { shownOn } from '../core/offers.ts';
+const buildDay = new Date().toISOString().slice(0, 10);
 import { MARKETS } from '../config/markets.ts';
 import { horizontal, LIGHT, flower } from '../core/logo.ts';
 import { GUIDES, type Guide } from '../data/guides.ts';
@@ -37,7 +39,7 @@ export function card(p: ProductPublic, c: Ctx, opts: { eager?: boolean } = {}): 
   const v = p.variants[0], href = c.productPath(p, c.lang), name = nameOf(p, c.lang);
   const stock = p.variants.every(x => x.stock === 'out') ? 'out' : p.variants.some(x => x.stock === 'low') ? 'low' : 'in';
   const fams = [...new Set(p.variants.map(x => family(x.hex2 && x.hex2 !== '#FFFFFF' && family(x.hex) === 'white' ? x.hex2 : x.hex)))];
-  const data = `data-id="${p.id}" data-mat="${p.material}" data-pat="${p.pattern}" data-uses="${p.uses.join(' ')}" data-col="${fams.join(' ')}" data-price="${p.priceMinor}" data-gsm="${p.gsm}" data-w="${p.widthCm}" data-st="${p.stretchPct > 0 ? 1 : 0}" data-op="${p.opacity}" data-season="${p.seasons.join(' ')}" data-new="${p.isNew ? 1 : 0}" data-drape="${p.drape}" data-stock="${stock}" data-created="${p.createdAt}"`;
+  const data = `data-id="${p.id}" data-mat="${p.material}" data-pat="${p.pattern}" data-uses="${p.uses.join(' ')}" data-col="${fams.join(' ')}" data-price="${p.priceMinor}" data-offer="${p.offer?.id || ''}" data-gsm="${p.gsm}" data-w="${p.widthCm}" data-st="${p.stretchPct > 0 ? 1 : 0}" data-op="${p.opacity}" data-season="${p.seasons.join(' ')}" data-new="${p.isNew ? 1 : 0}" data-drape="${p.drape}" data-stock="${stock}" data-created="${p.createdAt}"`;
   return `<article class="card" ${data}>
 <a class="card-media pinked" href="${href}" tabindex="-1" aria-hidden="true"><img src="${swatchUrl(v.id)}" alt="" width="400" height="400" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'}></a>
 <div class="card-body"><div class="card-badges">${p.isNew ? `<span class="badge">${esc(c.t('card.new'))}</span>` : ''}${p.compareAtMinor ? `<span class="badge badge-offer">−${Math.round(100 - p.priceMinor * 100 / p.compareAtMinor)} %</span>` : ''}${stock === 'low' ? `<span class="badge badge-low">${esc(c.t('card.low'))}</span>` : ''}${stock === 'out' ? `<span class="badge badge-out">${esc(c.t('card.out'))}</span>` : ''}</div>
@@ -112,7 +114,7 @@ ${ticker(c)}
 <nav class="nav wrap" aria-label="${esc(t('nav.fabrics'))}"><ul role="list">
 <li><a href="${path(l, 'fabrics')}" class="has-mega" aria-controls="mega-fabrics" aria-expanded="false">${esc(t('nav.fabrics'))}</a></li>
 <li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>
-${promos.map(p => `<li><a class="promo" href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}
+${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidden'}><a class="promo" href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}
 <li><a href="${path(l, 'fabrics', MAT_SLUG.home[l])}">${esc(t('nav.home'))}</a></li>
 <li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li>
 <li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li></ul></nav>${megaMenu(c)}
@@ -121,7 +123,7 @@ ${promos.map(p => `<li><a class="promo" href="${path(l, 'collections', p.id)}">$
 <div class="drawer-prefs"><p class="mega-h">${esc(t('lang'))}</p><div class="chips">${LANG_LIST.map(x => `<a href="${m.alternates[x] || path(x)}" hreflang="${x}" lang="${x}" data-setlang="${x}"${x === c.lang ? ' aria-current="true"' : ''}>${LANGS[x].name}</a>`).join('')}</div><p class="mega-h">${esc(t('currency'))}</p><div class="chips"><button type="button" data-setcur="EUR">EUR €</button><button type="button" data-setcur="USD">USD $</button></div><p><a href="${path(l, 'account')}">${esc(t('account'))}</a> · <a href="${path(l, 'wishlist')}">${esc(t('wishlist'))}</a></p></div>
 <p class="mega-h">${esc(t('nav.materials'))}</p><ul role="list">${MATERIALS.filter(x => c.products.some(p => p.material === x)).map(x => `<li><a href="${path(l, 'fabrics', MAT_SLUG[x][l])}">${esc(t(`mat.${x}`))}</a></li>`).join('')}</ul>
 <p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${USES.map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul>
-<p class="mega-h">Linoré</p><ul role="list"><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>${promos.map(p => `<li><a href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}<li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li><li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li><li><a href="${path(l, 'help')}">${esc(t('foot.help'))}</a></li></ul>
+<p class="mega-h">Linoré</p><ul role="list"><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidden'}><a href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}<li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li><li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li><li><a href="${path(l, 'help')}">${esc(t('foot.help'))}</a></li></ul>
 </div></div>`;
 }
 function footer(c: Ctx): string {
@@ -305,7 +307,7 @@ export function product(p: ProductPublic, c: Ctx, alternates: PageMeta['alternat
     row('pdp.origin', esc(p.origin || t('pdp.unknown'))), row('pdp.certs', esc(p.certifications.length ? p.certifications.join(', ') : t('pdp.noCert'))), row('pdp.ref', `<span data-sku>${esc(v0.sku)}</span>`),
   ].join('');
   const draft = !p.reviewed.includes(l);
-  const pub = { id: p.id, unit: p.unit, priceMinor: p.priceMinor, incCm: p.incCm, minCm: p.minCm, pieceCm: p.pieceCm, widthCm: p.widthCm, name, variants: p.variants.map(v => ({ id: v.id, sku: v.sku, colour: v.colour, hex: v.hex, maxCm: v.maxCm, stock: v.stock })), material: p.material, sheen: p.sheen, repeatCm: p.repeatCm, direction: p.direction, fibre: p.composition[0][0] };
+  const pub = { id: p.id, unit: p.unit, priceMinor: p.priceMinor, compareAtMinor: p.compareAtMinor, offer: p.offer, core: p.core, collections: p.collections, incCm: p.incCm, minCm: p.minCm, pieceCm: p.pieceCm, widthCm: p.widthCm, name, variants: p.variants.map(v => ({ id: v.id, sku: v.sku, colour: v.colour, hex: v.hex, maxCm: v.maxCm, stock: v.stock })), material: p.material, sheen: p.sheen, repeatCm: p.repeatCm, direction: p.direction, fibre: p.composition[0][0] };
   const body = `${crumbs([[t('home'), path(l)], [t(`mat.${p.material}`), matHref], [name]], c)}
 <div class="wrap pdp">
 <section class="gallery" aria-label="${esc(name)}"><figure class="main-img pinked"><img id="pdp-img" src="${swatchUrl(v0.id)}" alt="${esc(`${name}, ${t(`cn.${v0.colour}`)}`)}" width="800" height="800" fetchpriority="high"></figure>
@@ -316,7 +318,7 @@ export function product(p: ProductPublic, c: Ctx, alternates: PageMeta['alternat
 ${selvedge(p, c)}
 <form class="buy-form" data-buy data-product='${esc(JSON.stringify(pub))}'>
 <fieldset class="colours"><legend>${esc(t('pdp.colour'))} : <strong data-colour-name>${esc(t(`cn.${v0.colour}`))}</strong></legend>${p.variants.map(v => `<label class="sw${v.stock === 'out' ? ' sw-out' : ''}"><input type="radio" name="variant" value="${v.id}"${v.id === v0.id ? ' checked' : ''}${v.stock === 'out' ? ' disabled' : ''}><span style="--c:${v.hex};--c2:${v.hex2 || v.hex}" title="${esc(t(`cn.${v.colour}`))}"></span><span class="sr">${esc(t(`cn.${v.colour}`))}</span></label>`).join('')}</fieldset>
-${p.unit === 'm' ? `<div class="qty"><label for="qty">${esc(t('pdp.length'))}</label><div class="stepper"><button type="button" data-step="-1" aria-label="−${p.incCm} cm">−</button><input id="qty" name="qty" inputmode="decimal" value="${(Math.max(p.minCm, 100) / 100).toFixed(2).replace('.', l === 'en' ? '.' : ',')}" aria-describedby="qty-help"><span class="suffix">m</span><button type="button" data-step="1" aria-label="+${p.incCm} cm">+</button></div>
+${p.unit === 'm' ? `<div class="qty"><label for="qty">${esc(t('pdp.length'))}</label><div class="stepper"><button type="button" data-step="-1" aria-label="−1 m">−</button><input id="qty" name="qty" inputmode="decimal" value="${(Math.max(p.minCm, 100) / 100).toFixed(2).replace('.', l === 'en' ? '.' : ',')}" aria-describedby="qty-help"><span class="suffix">m</span><button type="button" data-step="1" aria-label="+1 m">+</button></div>
 <p id="qty-help" class="help">${esc(t('pdp.rule', { inc: `${p.incCm} cm`, min: metres(p.minCm, intl(l)) }))}</p><p class="help" data-max>${esc(t('pdp.max', { len: metres(v0.maxCm, intl(l)) }))}</p>
 <label class="check"><input type="checkbox" name="split"> <span>${esc(t('pdp.split'))}</span></label><p class="help warn" data-nocont hidden></p></div>`
     : `<div class="qty"><label for="qty">${esc(t('pdp.qty'))}</label><div class="stepper"><button type="button" data-step="-1" aria-label="−1">−</button><input id="qty" name="qty" inputmode="numeric" value="1"><button type="button" data-step="1" aria-label="+1">+</button></div><p class="help">${esc(p.pieceCm ? t('pdp.couponLen', { len: metres(p.pieceCm, intl(l)) }) : t('pdp.rulePiece'))}</p></div>`}

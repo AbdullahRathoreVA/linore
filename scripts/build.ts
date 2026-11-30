@@ -8,6 +8,7 @@ import { LANG_LIST, LANGS, PLANNED } from '../src/core/i18n.ts';
 import { loadCatalog, T, DICTS } from '../src/data/load.ts';
 import { seedDb, DEMO_TODAY } from '../src/data/business.ts';
 import { publicCatalog, productSlug } from '../src/core/catalog.ts';
+import { effective, isOffer, pctFor, publicOffers } from '../src/core/offers.ts';
 import { swatchSvg } from '../src/core/swatch.ts';
 import { BRAND } from '../src/config/brand.ts';
 import { FALLBACK_RATES } from '../src/config/markets.ts';
@@ -29,7 +30,7 @@ const w = (p: string, s: string | Buffer) => { const f = join(OUT, p); mkdirSync
 // ---------- data ----------
 const catalog = loadCatalog();
 const db = seedDb(catalog);
-const pub = publicCatalog(db.products, db.rolls, db.settings.lowStockCm);
+const pub = publicCatalog(db.products, db.rolls, db.settings.lowStockCm, db.settings.newDays ?? 28).map(p => effective(p, db.collections, new Date().toISOString().slice(0, 10)));
 const slugs = new Map<string, string>();
 for (const l of LANG_LIST) {
   const used = new Set<string>();
@@ -41,8 +42,14 @@ try {
   const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD,GBP', { signal: AbortSignal.timeout(6000) });
   if (r.ok) { const j = await r.json() as { date: string; rates: { USD: number; GBP: number } }; rates = { date: j.date, USD: j.rates.USD, GBP: j.rates.GBP, source: 'ECB via frankfurter.dev' }; }
 } catch { /* offline: fallback rate, its date is shown */ }
-const activeCollections = db.collections.filter(c => c.active && (!c.from || c.from <= today) && (!c.to || c.to >= today)).sort((a, b) => a.order - b.order);
-const inCollection = (id: string) => pub.filter(p => id === 'nouveautes' ? p.isNew : p.collections.includes(id));
+// every switched-on collection gets its page; dates only decide when it shows in the menu (the browser checks the day)
+const activeCollections = db.collections.filter(c => c.active).sort((a, b) => a.order - b.order);
+const inCollection = (id: string) => {
+  const c = db.collections.find(x => x.id === id);
+  if (id === 'nouveautes') return pub.filter(p => p.isNew);
+  if (c && isOffer(c)) { const f = c.featured || []; return pub.filter(p => pctFor(c, { ...p, priceMinor: p.offer ? p.compareAtMinor! : p.priceMinor }) > 0).sort((a, b) => (f.includes(a.id) ? f.indexOf(a.id) : 99) - (f.includes(b.id) ? f.indexOf(b.id) : 99)); }
+  return pub.filter(p => p.collections.includes(id));
+};
 
 // ---------- scripts and styles ----------
 const SRC_DIRS = ['src/core', 'src/client', 'src/i18n', 'src/config', 'src/views'];
@@ -128,6 +135,7 @@ w('404.html', V.notFound(ctxFor('fr')).replace(/\/js\/client\/site\.js\?v=[^"]+/
 w('admin/index.html', adminHtml(VERSION));
 
 // ---------- data files ----------
+w('data/offers.json', JSON.stringify(publicOffers(db.collections)));
 w('data/catalog.json', JSON.stringify({ generated: DEMO_TODAY, products: pub, paths: Object.fromEntries([...slugs].map(([k, s]) => [k, s])), fabricSeg: all(l => seg('fabric', l)) }));
 w('data/rates.json', JSON.stringify(rates));
 w('data/sandbox-seed.json', JSON.stringify(db));

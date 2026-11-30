@@ -9,6 +9,19 @@ export async function init() {
   form.dataset.ready = '1';
   const t = await loadT();
   const p = JSON.parse(form.dataset.product!) as P;
+  // an offer that started or ended since the page was built, or one made in the admin: same rule as the basket
+  try {
+    const [{ loadOffers, localDay }, { effective }, t0] = await Promise.all([import('./offers.ts'), import('../core/offers.ts'), loadT()]);
+    const e = effective(p as unknown as ProductPublic, await loadOffers(), localDay()) as unknown as P;
+    if (e.priceMinor !== p.priceMinor) {
+      Object.assign(p, { priceMinor: e.priceMinor, compareAtMinor: e.compareAtMinor, offer: e.offer });
+      const ph = (m2: number, unit = '') => `<bdi><span class="price" data-eur="${m2}"${unit ? ` data-unit="${unit}"` : ''}></span>${unit ? `<span class="unit">${t0(unit === 'm' ? 'card.perm' : 'card.piece')}</span>` : ''}</bdi>`;
+      const bp = document.querySelector('.buy-price');
+      if (bp) bp.innerHTML = `${ph(e.priceMinor, p.unit)}${e.compareAtMinor ? ` <s class="was">${ph(e.compareAtMinor)}</s><small class="omnibus">${t0('card.was')}</small>` : ''}`;
+      const bb = document.querySelector('[data-buybar] > span'); if (bb) bb.innerHTML = ph(e.priceMinor, p.unit);
+      (await import('./site.ts')).refreshPrices();
+    }
+  } catch { /* keep the printed price */ }
   const qtyIn = form.querySelector<HTMLInputElement>('#qty')!, img = document.getElementById('pdp-img') as HTMLImageElement;
   const split = form.querySelector<HTMLInputElement>('input[name=split]');
   const fmt = new Intl.NumberFormat(intl(), { style: 'currency', currency: 'EUR' });
@@ -45,9 +58,10 @@ export async function init() {
   });
   qtyIn.addEventListener('input', update);
   form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.addEventListener('click', () => {
-    const step = p.unit === 'm' ? p.incCm : 1, min = p.unit === 'm' ? p.minCm : 1;
-    const q = Math.max(min, (Number.isFinite(readQty()) ? readQty() : min) + Number(b.dataset.step) * step);
-    writeQty(Math.round(q / step) * step); update();
+    const up = Number(b.dataset.step) > 0, min = p.unit === 'm' ? p.minCm : 1, cur = Number.isFinite(readQty()) ? readQty() : min;
+    // fabric: + goes to the next whole metre, - to the previous one (never under the minimum cut)
+    const q = p.unit === 'm' ? (up ? Math.floor(cur / 100) * 100 + 100 : Math.max(min, Math.ceil(cur / 100) * 100 - 100)) : Math.max(1, cur + (up ? 1 : -1));
+    writeQty(q); update();
   }));
   const add = () => {
     const chk = update();

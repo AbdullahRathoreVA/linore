@@ -76,7 +76,7 @@ export default {
   'cart.shipLater': 'Se calcula en el siguiente paso', 'cart.total': 'Total', 'cart.checkout': 'Tramitar pedido', 'cart.vat': 'IVA incl.', 'cart.line': '{len} × {price}/m', 'cart.changed': 'Esta tela ha cambiado: {msg}',
   'co.title': 'Pedido', 'co.steps': 'Datos · Envío · Pago', 'co.guest': 'Comprar sin cuenta', 'co.haveAccount': '¿Ya tienes cuenta? Inicia sesión',
   'co.contact': 'Tus datos', 'co.email': 'E-mail', 'co.first': 'Nombre', 'co.last': 'Apellidos', 'co.address': 'Dirección', 'co.postcode': 'Código postal', 'co.city': 'Ciudad', 'co.country': 'País',
-  'co.phone': 'Teléfono (opcional, para el transportista)', 'co.delivery': 'Envío', 'co.method': 'Modo de envío', 'co.days': 'De {a} a {b} días laborables', 'co.payment': 'Pago',
+  'co.phone': 'Teléfono (para el transportista)', 'co.delivery': 'Envío', 'co.method': 'Modo de envío', 'co.days': 'De {a} a {b} días laborables', 'co.payment': 'Pago',
   'co.demoPay': 'Pago simulado: no se pide ninguna tarjeta y no se cobra nada.', 'co.pay': 'Pagar {total} (simulación)', 'co.summary': 'Resumen',
   'co.account': 'Crear mi cuenta con estos datos (opcional)', 'co.marketing': 'Recibir novedades y consejos por e-mail (opcional, no afecta al pedido)',
   'co.terms': 'Al pedir aceptas nuestras condiciones de venta (borrador de demostración).', 'co.noShip': 'Todavía no enviamos a este país. Puedes seguir viendo la tienda.',
@@ -232,4 +232,5 @@ export default {
   'tm.h': 'h',
   'tm.m': 'min',
   'tm.s': 's',
+  'co.badPhone': 'Número de teléfono incompleto.',
 };

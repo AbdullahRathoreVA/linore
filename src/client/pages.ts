@@ -79,11 +79,11 @@ async function checkoutPage(t: T) {
 <section class="panel"><h2>${esc(t('co.contact'))}</h2><p class="note">${esc(t('co.guest'))}</p>${field('email', t('co.email'), 'email', 'email')}</section>
 <section class="panel"><h2>${esc(t('co.delivery'))}</h2><div class="calc-fields">${field('first', t('co.first'), 'text', 'given-name')}${field('last', t('co.last'), 'text', 'family-name')}</div>${field('address', t('co.address'), 'text', 'street-address')}
 <div class="calc-fields">${field('postcode', t('co.postcode'), 'text', 'postal-code')}${field('city', t('co.city'), 'text', 'address-level2')}</div>
-<div class="field"><label for="country">${esc(t('co.country'))}</label><select id="country" name="country" autocomplete="country" aria-describedby="country-err">${countries}</select><span class="err" id="country-err"></span></div>${field('phone', t('co.phone'), 'tel', 'tel', false)}
+<div class="field"><label for="country">${esc(t('co.country'))}</label><select id="country" name="country" autocomplete="country" aria-describedby="country-err">${countries}</select><span class="err" id="country-err"></span></div>${field('phone', t('co.phone'), 'tel', 'tel')}
 <fieldset class="field"><legend>${esc(t('co.method'))}</legend><div data-methods></div><p class="note">${esc(t('co.shipSim'))}</p></fieldset></section>
 <section class="panel"><h2>${esc(t('co.payment'))}</h2><p class="demo-pay">${esc(t('co.demoPay'))}</p>
 <label class="check"><input type="checkbox" name="account"> <span>${esc(t('co.account'))}</span></label><label class="check"><input type="checkbox" name="marketing"> <span>${esc(t('co.marketing'))}</span></label>
-<p class="note">${esc(t('co.terms'))}</p><p class="note">${esc(t('co.reserved'))}</p><button class="btn btn-primary btn-wide" type="submit" data-pay></button><p class="err" data-form-err role="alert"></p></section></div>
+<p class="note">${esc(t('co.terms'))}</p><p class="note">${esc(t('co.reserved'))}</p><div class="pay-row"><button class="btn pay-apple" type="submit" name="pm" value="applepay" aria-label="Apple Pay"><span aria-hidden="true"></span> Pay</button><button class="btn btn-primary" type="submit" name="pm" value="card" data-pay></button></div><p class="err" data-form-err role="alert"></p></section></div>
 <aside class="panel sum" data-summary></aside></form>`;
   const form = $<HTMLFormElement>('[data-co]')!;
   const methods = () => {
@@ -108,11 +108,12 @@ async function checkoutPage(t: T) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const errs: [string, string][] = [];
-    for (const k of ['email', 'first', 'last', 'address', 'postcode', 'city']) {
+    for (const k of ['email', 'first', 'last', 'address', 'postcode', 'city', 'phone']) {
       const el = form.elements.namedItem(k) as HTMLInputElement;
       el.removeAttribute('aria-invalid'); $(`#${k}-err`)!.textContent = '';
       if (!el.value.trim()) errs.push([k, t('co.req')]);
       else if (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value)) errs.push([k, t('co.badEmail')]);
+      else if (k === 'phone' && el.value.replace(/\D/g, '').length < 8) errs.push([k, t('co.badPhone')]);
       else if (k === 'postcode' && !market(form.country.value)?.postcode.test(el.value.trim())) errs.push([k, t('co.badPost')]);
     }
     for (const [k, msg] of errs) { const el = form.elements.namedItem(k) as HTMLInputElement; el.setAttribute('aria-invalid', 'true'); $(`#${k}-err`)!.textContent = msg; }
@@ -120,7 +121,9 @@ async function checkoutPage(t: T) {
     track('add_payment_info', { valueMinor: priced.subtotalMinor, currency: 'EUR' });
     try {
       const rates = await (await fetch('/data/rates.json')).json();
-      const o = await checkout(lines, { email: form.email.value.trim(), name: `${form.first.value.trim()} ${form.last.value.trim().charAt(0)}.`, country: form.country.value,
+      const pm = ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value || 'card';
+      const shipTo = { name: `${form.first.value.trim()} ${form.last.value.trim()}`, address: form.address.value.trim(), postcode: form.postcode.value.trim(), city: form.city.value.trim(), country: form.country.value, phone: form.phone.value.trim() };
+      const o = await checkout(lines, { shipTo, payMethod: pm, email: form.email.value.trim(), name: `${form.first.value.trim()} ${form.last.value.trim().charAt(0)}.`, country: form.country.value,
         method: (form.querySelector('input[name=method]:checked') as HTMLInputElement)?.value || '', lang: lang(), currency: LS.get('cur', 'EUR'), usdRate: rates.USD,
         createAccount: form.account.checked, marketing: form.marketing.checked, marketingWording: t('co.marketing'), attribution: attribution() });
       track('purchase', { ids: o.lines.map((l: { variantId: string }) => cat.products.find(p => p.variants.some(v => v.id === l.variantId))?.variants.find(v => v.id === l.variantId)?.sku || l.variantId), valueMinor: o.totalMinor, currency: 'EUR' }, o.number);

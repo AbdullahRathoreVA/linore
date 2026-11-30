@@ -76,7 +76,7 @@ export default {
   'cart.shipLater': 'Calculated at the next step', 'cart.total': 'Total', 'cart.checkout': 'Checkout', 'cart.vat': 'incl. VAT', 'cart.line': '{len} × {price}/m', 'cart.changed': 'This fabric changed: {msg}',
   'co.title': 'Checkout', 'co.steps': 'Details · Delivery · Payment', 'co.guest': 'Check out as a guest', 'co.haveAccount': 'Have an account? Sign in',
   'co.contact': 'Your details', 'co.email': 'E-mail', 'co.first': 'First name', 'co.last': 'Last name', 'co.address': 'Address', 'co.postcode': 'Postcode', 'co.city': 'Town or city', 'co.country': 'Country',
-  'co.phone': 'Phone (optional, for the courier)', 'co.delivery': 'Delivery', 'co.method': 'Delivery method', 'co.days': '{a} to {b} working days', 'co.payment': 'Payment',
+  'co.phone': 'Phone (for the carrier)', 'co.delivery': 'Delivery', 'co.method': 'Delivery method', 'co.days': '{a} to {b} working days', 'co.payment': 'Payment',
   'co.demoPay': 'Simulated payment: no card is asked for and nothing is charged.', 'co.pay': 'Pay {total} (simulation)', 'co.summary': 'Order summary',
   'co.account': 'Create my account with these details (optional)', 'co.marketing': 'Receive new arrivals and advice by e-mail (optional, no effect on your order)',
   'co.terms': 'By ordering you accept our terms of sale (demo draft).', 'co.noShip': 'We do not deliver to this country yet. You can keep browsing the shop.',
@@ -232,4 +232,5 @@ export default {
   'tm.h': 'hrs',
   'tm.m': 'min',
   'tm.s': 'sec',
+  'co.badPhone': 'Phone number incomplete.',
 };

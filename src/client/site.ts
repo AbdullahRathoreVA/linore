@@ -212,6 +212,7 @@ if (fest && !document.cookie.includes('linore_noev=1')) {
   const run = () => import('./festive.ts').then(m => m.festive(fest));
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2000 }); else setTimeout(run, 800);
 }
+void import('./offers.ts').then(m => m.applyOffers()).catch(() => {});
 if (consent.get().analytics) track('page_view', {}, document.title);
 $('[data-concierge]')?.addEventListener('click', async () => (await import('./concierge-ui.js' as string)).open());
 if ($('[data-filters]')) import('./listing.js' as string).then(m => m.init());

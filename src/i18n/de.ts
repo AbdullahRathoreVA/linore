@@ -76,7 +76,7 @@ export default {
   'cart.shipLater': 'Wird im nächsten Schritt berechnet', 'cart.total': 'Gesamt', 'cart.checkout': 'Zur Kasse', 'cart.vat': 'inkl. MwSt.', 'cart.line': '{len} × {price}/m', 'cart.changed': 'Dieser Stoff hat sich geändert: {msg}',
   'co.title': 'Kasse', 'co.steps': 'Angaben · Versand · Zahlung', 'co.guest': 'Als Gast bestellen', 'co.haveAccount': 'Schon Kundin? Anmelden',
   'co.contact': 'Ihre Angaben', 'co.email': 'E-Mail', 'co.first': 'Vorname', 'co.last': 'Nachname', 'co.address': 'Adresse', 'co.postcode': 'Postleitzahl', 'co.city': 'Ort', 'co.country': 'Land',
-  'co.phone': 'Telefon (optional, für den Zusteller)', 'co.delivery': 'Versand', 'co.method': 'Versandart', 'co.days': '{a} bis {b} Werktage', 'co.payment': 'Zahlung',
+  'co.phone': 'Telefon (für den Zusteller)', 'co.delivery': 'Versand', 'co.method': 'Versandart', 'co.days': '{a} bis {b} Werktage', 'co.payment': 'Zahlung',
   'co.demoPay': 'Simulierte Zahlung: Es wird keine Karte abgefragt und nichts belastet.', 'co.pay': '{total} bezahlen (Simulation)', 'co.summary': 'Übersicht',
   'co.account': 'Konto mit diesen Angaben anlegen (optional)', 'co.marketing': 'Neuheiten und Tipps per E-Mail erhalten (optional, ohne Einfluss auf die Bestellung)',
   'co.terms': 'Mit der Bestellung akzeptieren Sie unsere AGB (Demo-Entwurf).', 'co.noShip': 'Wir liefern noch nicht in dieses Land. Sie können weiter stöbern.',
@@ -232,4 +232,5 @@ export default {
   'tm.h': 'Std',
   'tm.m': 'Min',
   'tm.s': 'Sek',
+  'co.badPhone': 'Telefonnummer unvollständig.',
 };

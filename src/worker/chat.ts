@@ -3,7 +3,8 @@
 // so purchase prices, suppliers and margins never reach it. Code checks every answer: a price that is not
 // in the catalogue or a product id that does not exist is refused, and the next model is tried.
 // When no model can answer, the browser falls back to the rules-based advisor, so a reply always comes.
-import type { Lang, ProductPublic } from '../core/types.ts';
+import type { Collection, Lang, ProductPublic } from '../core/types.ts';
+import { effective } from '../core/offers.ts';
 import { search, parse, detectLang } from '../core/search.ts';
 import { LANGS } from '../core/i18n.ts';
 import { MARKETS } from '../config/markets.ts';
@@ -33,16 +34,16 @@ const eur = (m: number) => (m / 100).toFixed(2);
 let cache: { at: number; products: ProductPublic[] } | null = null;
 async function catalogue(env: Env, base: string): Promise<ProductPublic[]> {
   if (cache && Date.now() - cache.at < 600_000) return cache.products;
-  const r = await env.ASSETS.fetch(new URL('/data/catalog.json', base));
-  const j = await r.json() as { products: ProductPublic[] };
-  cache = { at: Date.now(), products: j.products.filter(p => p.status === 'published') };
+  const [r, o] = await Promise.all([env.ASSETS.fetch(new URL('/data/catalog.json', base)), env.ASSETS.fetch(new URL('/data/offers.json', base))]);
+  const j = await r.json() as { products: ProductPublic[] }, offers = await o.json().catch(() => []) as Collection[], day = new Date().toISOString().slice(0, 10);
+  cache = { at: Date.now(), products: j.products.filter(p => p.status === 'published').map(p => effective(p, offers, day)) };
   return cache.products;
 }
 
 const line = (p: ProductPublic, l: Lang) => {
   const name = p.name[l] || p.name.en || p.name.fr;
   const comp = (p.composition || []).map(([m, pc]) => `${pc}% ${m}`).join(' ') || p.material;
-  const price = `€${eur(p.priceMinor)}${p.unit === 'm' ? ' per metre' : ' each'}${p.compareAtMinor ? ` (Black Friday price, was €${eur(p.compareAtMinor)})` : ''}`;
+  const price = `€${eur(p.priceMinor)}${p.unit === 'm' ? ' per metre' : ' each'}${p.compareAtMinor ? ` (offer price, was €${eur(p.compareAtMinor)})` : ''}`;
   const cols = p.variants.map(v => v.stock === 'out' ? `${v.colour} (sold out)` : v.stock === 'low' ? `${v.colour} (few left)` : v.colour).join(', ');
   const facts = [p.widthCm ? `${p.widthCm} cm wide` : '', p.gsm ? `${p.gsm} g/m²` : '', p.unit === 'm' ? `min cut ${p.minCm} cm` : '',
     p.stretchPct ? `stretch ${p.stretchPct}%` : '', p.opacity || '', p.drape ? `drape ${p.drape}/5` : ''].filter(Boolean).join(', ');

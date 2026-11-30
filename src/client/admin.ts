@@ -11,12 +11,13 @@ import { MARKETS } from '../config/markets.ts';
 import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, checks, spark, csv, download, nameOf, formData, exportBtns } from './admin-ui.ts';
 import { financeRoutes } from './admin-finance.ts';
 import { chats } from './admin-chats.ts';
+import { offers } from './admin-offers.ts';
 
 export type Role = 'owner' | 'operations' | 'staff';
 export type Page = { title: string; html: string; bind?: (root: HTMLElement) => void };
 export type Route = (db: DB, role: Role, arg: string) => Page | Promise<Page>;
 const MODS: [string, string, string][] = [
-  ['', 'Overview', 'Today'], ['products', 'Products', 'Catalogue'], ['product/new', 'Add product', 'Catalogue'], ['collections', 'Categories and collections', 'Catalogue'], ['inventory', 'Inventory', 'Catalogue'],
+  ['', 'Overview', 'Today'], ['products', 'Products', 'Catalogue'], ['product/new', 'Add product', 'Catalogue'], ['collections', 'Categories and collections', 'Catalogue'], ['offers', 'Offers', 'Catalogue'], ['inventory', 'Inventory', 'Catalogue'],
   ['orders', 'Orders', 'Sales'], ['customers', 'Customers (CRM)', 'Sales'], ['chats', 'AI chats', 'Sales'],
   ['suppliers', 'Suppliers', 'Money'], ['purchases', 'Purchases', 'Money'], ['accounts', 'Monthly accounts', 'Money'], ['settle', 'Settlements and month close', 'Money'], ['expenses', 'Expenses', 'Money'], ['reports', 'Reports', 'Money'],
   ['website', 'Website', 'Digital'], ['marketing', 'E-mail and social', 'Digital'], ['meta', 'Meta Ads', 'Digital'], ['analytics', 'Visitors and analytics', 'Digital'], ['search', 'SEO and GEO', 'Digital'], ['translations', 'Translations', 'Digital'],
@@ -24,7 +25,7 @@ const MODS: [string, string, string][] = [
 ];
 const ACCESS: Record<Role, string[]> = {
   owner: MODS.map(m => m[0]),
-  operations: ['', 'products', 'product/new', 'collections', 'inventory', 'orders', 'customers', 'chats', 'suppliers', 'purchases', 'accounts', 'settle', 'expenses', 'reports', 'ai'],
+  operations: ['', 'products', 'product/new', 'collections', 'offers', 'inventory', 'orders', 'customers', 'chats', 'suppliers', 'purchases', 'accounts', 'settle', 'expenses', 'reports', 'ai'],
   staff: ['', 'orders', 'inventory'],
 };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Owner · IT and digital', operations: 'Operations · stock, suppliers, accounts', staff: 'Staff · orders and stock' };
@@ -44,7 +45,7 @@ export async function act(fn: (db: DB) => void | string, ok = 'Saved.') {
 // ---------- routes ----------
 const routes: Record<string, Route> = {
   '': overview, products: productList, 'product/new': (db, role) => productEdit(db, role, ''), product: productEdit, collections, inventory, orders, order: orderDetail, customers, customer: customerDetail,
-  chats: db => chats(db), website, settings, security, ...financeRoutes,
+  chats: db => chats(db), offers: (db, _r, rest) => offers(db, rest), website, settings, security, ...financeRoutes,
 };
 async function render() {
   const s = session();
@@ -160,7 +161,7 @@ ${select('unit', 'Sold by', [['m', 'the metre'], ['piece', 'the piece (coupon, n
 <h2>Colourways</h2><div data-variants>${variants}</div><button type="button" class="btn ghost" data-addv>Add a colourway</button>
 <h2>Images</h2><div class="imgs">${(p.variants || []).slice(0, 4).map(v => v.hex ? `<figure>${swatchSvg({ id: v.id || 'new', pattern: p.pattern || 'solid', type: p.type || '', hex: v.hex, hex2: v.hex2, scaleCm: p.scaleCm || 0, sheen: p.sheen || 0, opacity: p.opacity || 'opaque' }, 120)}<figcaption>${esc(v.colour)}</figcaption></figure>` : '').join('')}</div>
 <label class="f"><span>Upload a real photo (kept only in this browser for the demo; production stores it on the server)</span><input type="file" accept="image/*" data-photo></label><div data-photo-prev></div>
-<h2>Publication</h2>${select('status', 'Status', [['draft', 'Draft (not visible)'], ['published', 'Published']], p.status)}
+<h2>Publication</h2>${select('status', 'Status', [['draft', 'Draft (not visible)'], ['published', 'Published']], p.status)}<label class="check"><input type="checkbox" name="core"${p.core ? ' checked' : ''}> <span>Core fabric: sold all year, left out of offers</span></label><label class="check"><input type="checkbox" name="isNew"${p.isNew ? ' checked' : ''}> <span>Keep in “New in” (otherwise automatic for 4 weeks after it is added)</span></label>
 <p class="actions"><button class="btn">Save</button>${src ? `<a class="btn ghost" href="#/product/new?from=${src.id}">Duplicate</a><a class="btn ghost" target="_blank" rel="noopener" href="/fr/tissu/?id=${src.id}">Preview in the shop ↗</a>` : ''}</p></form>
 ${src ? `<section class="panel"><h2>Translations</h2>${table([{ h: 'Language' }, { h: 'Name' }, { h: 'Status' }], LANG_LIST.map(l => [LANGS[l].name, esc(src.name[l] || '—'), src.reviewed.includes(l) ? pill('Reviewed', 'ok') : src.name[l] ? pill('Draft, to review', 'warn') : pill('Missing', 'bad')]))}<p class="muted">Facts (composition, width, weight, price) are never translated by hand: they come from one record and are inserted into each language.</p><button class="btn ghost" data-drafts>Prepare missing drafts</button></section>` : ''}`;
   return { title: src ? `Edit · ${src.name.fr}` : 'Add a fabric', html, bind: r => {
@@ -186,7 +187,7 @@ ${src ? `<section class="panel"><h2>Translations</h2>${table([{ h: 'Language' },
           widthCm: f.num('widthCm'), gsm: f.num('gsm'), drape: f.num('drape'), opacity: f.get('opacity') as 'opaque', sheen: f.num('sheen'), stretchPct: f.num('stretchPct'), stretchWay: f.num('stretchWay') as 0,
           pattern: f.get('pattern'), scaleCm: f.num('scaleCm'), repeatCm: f.num('repeatCm'), direction: f.get('direction') as 'none', origin: f.get('origin') || undefined,
           uses: f.all('uses'), seasons: f.all('seasons'), care: f.all('care'), priceMinor: f.cents('price'), costMinor: seesCost(role) ? f.cents('cost') : old?.costMinor || 0, supplierId: f.get('supplierId'),
-          unit: f.get('unit') as 'm', minCm: f.num('minCm'), incCm: f.num('incCm'), ...(f.num('pieceCm') ? { pieceCm: f.num('pieceCm') } : {}), status: f.get('status') as 'draft', variants: vs, motif: old?.motif || pid };
+          unit: f.get('unit') as 'm', minCm: f.num('minCm'), incCm: f.num('incCm'), ...(f.num('pieceCm') ? { pieceCm: f.num('pieceCm') } : {}), status: f.get('status') as 'draft', core: f.get('core') === 'on', isNew: f.get('isNew') === 'on', variants: vs, motif: old?.motif || pid };
         next.name = { ...(old?.name || {}), fr: f.get('name_fr').trim() };
         next.editorial = { ...(old?.editorial || {}), fr: f.get('ed_fr') };
         next.reviewed = old && old.name.fr === next.name.fr ? old.reviewed : ['fr'];
@@ -256,12 +257,13 @@ function orderDetail(db: DB, role: Role, id: string): Page {
   return { title: `Order ${o.number}`, html: `<p>${statusPill(o.status)} ${o.demo ? pill('demo order: no payment taken', 'muted') : ''}</p><div class="grid2"><section class="panel"><h2>Lines</h2>
 ${table([{ h: 'Fabric' }, { h: 'Qty', r: true }, { h: 'Price', r: true }, { h: 'Total', r: true }, ...(seesCost(role) ? [{ h: 'Cost', r: true }, { h: 'Cut from' }] : [])], o.lines.map(l => [esc(l.name) + `<br><small>${esc(l.sku)}${l.split ? ' · several pieces accepted' : ''}</small>`, qty(l.unit, l.qty), eur(l.unitPriceMinor), eur(l.totalMinor), ...(seesCost(role) ? [eur(l.cogsMinor), esc(l.picks.map(p => `${p.rollId} (${qty(l.unit, p.qty)})`).join(', '))] : [])]))}
 <p>Subtotal ${eur(o.subtotalMinor)} · discount ${eur(o.discountMinor)} · shipping ${eur(o.shippingMinor)} · VAT ${eur(o.vatMinor)} (${o.vatBp / 100} %, ${o.country}) · <strong>paid ${eur(o.totalMinor)}</strong>${o.refundedMinor ? ` · refunded ${eur(o.refundedMinor)}` : ''}${seesCost(role) ? ` · fabric cost ${eur(cogs)}` : ''}</p></section>
-<section class="panel"><h2>Customer and delivery</h2><p>${esc(o.email)} · <a href="#/customer/${o.customerId}">profile</a><br>${esc(o.country)} · ${esc(o.shippingMethod)}${o.tracking ? ` · tracking ${esc(o.tracking)}` : ''}<br>Source: ${esc(o.attribution.channel)} ${esc(o.attribution.source)} ${esc(o.attribution.campaign)}</p>
+<section class="panel"><h2>Customer and delivery</h2>${o.shipTo ? `<p><strong>${esc(o.shipTo.name)}</strong><br>${esc(o.shipTo.address)}, ${esc(o.shipTo.postcode)} ${esc(o.shipTo.city)}<br>Tel. ${esc(o.shipTo.phone)} · paid by ${esc(o.payMethod === 'applepay' ? 'Apple Pay' : 'card')} (demo)</p>` : ''}<p>${esc(o.email)} · <a href="#/customer/${o.customerId}">profile</a><br>${esc(o.country)} · ${esc(o.shippingMethod)}${o.tracking ? ` · tracking ${esc(o.tracking)}` : ''}<br>Source: ${esc(o.attribution.channel)} ${esc(o.attribution.source)} ${esc(o.attribution.campaign)}</p>
 <h3>History</h3><ol>${o.history.map(h => `<li>${esc(h.at.slice(0, 16).replace('T', ' '))} · ${esc(h.status)} · ${esc(h.by)}${h.note ? ` · ${esc(h.note)}` : ''}</li>`).join('')}</ol>
-<p class="actions"><button class="btn ghost" data-invoice>Invoice (PDF)</button>${o.status === 'paid' ? '<button class="btn" data-s="preparing">Mark as preparing</button>' : ''}${['paid', 'preparing', 'partially_refunded'].includes(o.status) ? '<button class="btn" data-s="shipped">Mark as shipped…</button>' : ''}${o.status === 'shipped' ? '<button class="btn" data-s="delivered">Mark as delivered</button>' : ''}${['paid', 'preparing'].includes(o.status) && role !== 'staff' ? '<button class="btn ghost" data-cancel>Cancel and refund</button>' : ''}${o.refundedMinor < o.totalMinor && o.status !== 'cancelled' && role !== 'staff' ? '<button class="btn ghost" data-refund>Refund…</button>' : ''}</p></section></div>`,
+<p class="actions"><button class="btn ghost" data-invoice>Invoice (PDF)</button><button class="btn ghost" data-label>Parcel label 10×15</button>${o.status === 'paid' ? '<button class="btn" data-s="preparing">Mark as preparing</button>' : ''}${['paid', 'preparing', 'partially_refunded'].includes(o.status) ? '<button class="btn" data-s="shipped">Mark as shipped…</button>' : ''}${o.status === 'shipped' ? '<button class="btn" data-s="delivered">Mark as delivered</button>' : ''}${['paid', 'preparing'].includes(o.status) && role !== 'staff' ? '<button class="btn ghost" data-cancel>Cancel and refund</button>' : ''}${o.refundedMinor < o.totalMinor && o.status !== 'cancelled' && role !== 'staff' ? '<button class="btn ghost" data-refund>Refund…</button>' : ''}</p></section></div>`,
     bind: r => r.addEventListener('click', e => {
       const el = e.target as HTMLElement;
       if (el.closest('[data-invoice]')) { void import('./invoice.ts').then(m => m.openInvoice(o)); return; }
+      if (el.closest('[data-label]')) { void import('./admin-label.ts').then(m => m.printLabel(db, o)); return; }
       if (el.dataset.s) { const s = el.dataset.s as Order['status']; const tr = s === 'shipped' ? prompt('Tracking number (optional):') || undefined : undefined; act(d => { B.setOrderStatus(d, o.id, s, 'admin', tr); }, `Order marked ${s}.`); }
       if (el.dataset.cancel !== undefined && confirm('Cancel this order, refund it in full and put the fabric back on its rolls?')) act(d => { B.cancelOrder(d, o.id, today(), 'cancelled from the back office', 'admin'); }, 'Order cancelled and refunded.');
       if (el.dataset.refund !== undefined) {
@@ -328,5 +330,7 @@ function security(db: DB): Page {
 <section class="panel"><h2>Audit log (latest 200)</h2>${table([{ h: 'When' }, { h: 'Who' }, { h: 'Action' }, { h: 'Target' }, { h: 'Details' }], log.map(a => [esc(a.at.slice(0, 16).replace('T', ' ')), esc(`${a.actor} (${a.role})`), esc(a.action), esc(a.target), esc(a.details)]))}</section></div>` };
 }
 window.addEventListener('hashchange', () => render());
+// a new order placed in the shop (this browser's demo) rings here with its parcel label one click away
+void import('./admin-label.ts').then(m => m.watchOrders(id => { location.hash = `#/order/${id}`; }));
 render();
 void maxPiece;

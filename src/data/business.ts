@@ -185,10 +185,14 @@ export function seedDb(catalog: ProductPrivate[]): DB {
     { id: 'AP-3', at: '2026-11-29T05:17:00Z', kind: 'sitemap', title: 'Régénérer les sitemaps', risk: 'none: deterministic, reversible', proposed: 'Reconstruire depuis le catalogue publié', why: 'Audit quotidien : 2 produits ajoutés.', status: 'approved', decidedBy: 'auto (sans risque)', decidedAt: '2026-11-29T05:18:00Z', auto: true },
     { id: 'AP-4', at: '2026-11-29T05:21:00Z', kind: 'campaign', title: 'Envoyer « Nouveautés d’hiver »', risk: 'mass e-mail under your name', proposed: 'Planifier l’envoi', why: 'Brouillon prêt depuis le 24 nov.', status: 'pending', auto: false },
   ];
+  // core fabrics: sold all year at the same price, left out of offers unless an offer names them
+  for (const p of db.products) if (['jer-essentiel', 'cot-atelier', 'occ-sommeil', 'den-indigo', 'vel-sillon', 'fil-essentiel', 'zip-invisible'].includes(p.id)) p.core = true;
   db.collections = [
     { id: 'nouveautes', name: { fr: 'Nouveautés', en: 'New in', es: 'Novedades', de: 'Neuheiten', it: 'Novità', ar: 'وصل حديثًا' }, active: true, order: 1, productIds: [], nav: true },
-    { id: 'black-friday', name: { fr: 'Black Friday', en: 'Black Friday', es: 'Black Friday', de: 'Black Friday', it: 'Black Friday', ar: 'الجمعة البيضاء' }, active: true, from: '2026-11-20', to: '2026-12-01', order: 2, productIds: [], nav: true },
-    { id: 'fetes', name: { fr: 'Fêtes de fin d’année', en: 'Festive season', es: 'Fiestas', de: 'Festtage', it: 'Feste', ar: 'موسم الأعياد' }, active: true, from: '2026-11-01', to: '2026-12-31', order: 3, productIds: [], nav: true },
+    { id: 'black-friday', name: { fr: 'Black Friday', en: 'Black Friday', es: 'Black Friday', de: 'Black Friday', it: 'Black Friday', ar: 'الجمعة البيضاء' }, active: true, from: '2026-11-20', to: '2026-11-30', order: 2, productIds: [], nav: true,
+      scope: 'manual', perProduct: { 'lin-dune': 12, 'vis-jardin': 13.4, 'mou-nuage': 17.4 }, featured: ['vis-jardin', 'lin-dune', 'mou-nuage'] },
+    { id: 'fetes', name: { fr: 'Offre de Noël', en: 'Christmas offer', es: 'Oferta de Navidad', de: 'Weihnachtsangebot', it: 'Offerta di Natale', ar: 'عرض الميلاد' }, active: true, from: '2026-12-01', to: '2026-12-26', order: 3, productIds: [], nav: true,
+      discountPct: 20, scope: 'materials', materials: ['velvet', 'satin', 'silk', 'wool', 'lace', 'chiffon'], excludeCore: true, featured: ['vel-opera', 'sat-gala', 'soie-aube', 'lai-refuge'] },
     { id: 'hiver', name: { fr: 'Hiver', en: 'Winter', es: 'Invierno', de: 'Winter', it: 'Inverno', ar: 'الشتاء' }, active: true, from: '2026-10-01', to: '2027-02-28', order: 4, productIds: [], nav: false },
     { id: 'ete', name: { fr: 'Été', en: 'Summer', es: 'Verano', de: 'Sommer', it: 'Estate', ar: 'الصيف' }, active: true, from: '2027-04-01', to: '2027-08-31', order: 5, productIds: [], nav: false },
     { id: 'maison', name: { fr: 'Maison', en: 'Home', es: 'Hogar', de: 'Wohnen', it: 'Casa', ar: 'المنزل' }, active: true, order: 6, productIds: [], nav: true },

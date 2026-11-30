@@ -9,6 +9,15 @@ export async function init() {
   const t = await loadT();
   const original = [...cards];
   const q = new URLSearchParams(location.search);
+  const offre = q.get('offre') || '';
+  const { applyOffers, loadOffers } = await import('./offers.ts');
+  await applyOffers();
+  if (offre) {
+    const c = (await loadOffers()).find(x => x.id === offre), l = document.documentElement.lang as 'fr';
+    if (c) { const h = document.querySelector('.list-head h1'); if (h) h.textContent = c.name[l] || c.name.fr || c.id; document.title = `${h?.textContent} · Linoré`; }
+    const f = c?.featured || [], rank = (el: HTMLElement) => (f.includes(el.dataset.id!) ? f.indexOf(el.dataset.id!) : 99);
+    original.sort((a, b) => rank(a) - rank(b));
+  }
   const sel: Record<string, Set<string>> = Object.fromEntries(FACETS.map(f => [f, new Set(q.getAll(f).flatMap(v => v.split(',')).filter(Boolean))]));
   // home "find my fabric" form sends use, feel and price
   const feel = q.get('feel') || '', price = q.get('price') || '';
@@ -25,7 +34,7 @@ export async function init() {
   };
   const feelOk = (c: HTMLElement) => !feel || (feel === 'flowy' ? Number(c.dataset.drape) >= 4 : feel === 'crisp' ? Number(c.dataset.drape) <= 2 : feel === 'stretch' ? c.dataset.st === '1' : feel === 'warm' ? Number(c.dataset.gsm) >= 250 || c.dataset.season!.includes('winter') : true);
   const passes = (c: HTMLElement, skip?: string) => FACETS.every(f => f === skip || !sel[f].size || val(c, f).some(v => sel[f].has(v)))
-    && Number(c.dataset.price) <= pmax && (!Number.isFinite(pmin) || Number(c.dataset.price) >= pmin) && (!stock || c.dataset.stock !== 'out') && feelOk(c);
+    && (!offre || c.dataset.offer === offre) && Number(c.dataset.price) <= pmax && (!Number.isFinite(pmin) || Number(c.dataset.price) >= pmin) && (!stock || c.dataset.stock !== 'out') && feelOk(c);
   const apply = () => {
     let n = 0;
     for (const c of cards) { const ok = passes(c); c.hidden = !ok; if (ok) n++; }

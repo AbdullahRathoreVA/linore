@@ -17,7 +17,7 @@ export interface ProductCore {
   opacity: Opacity; drape: number; sheen: number; pattern: string; motif: string; scaleCm: number; repeatCm: number; direction: Direction;
   priceMinor: number; compareAtMinor?: number; lowest30Minor?: number; unit: Unit; incCm: number; minCm: number; pieceCm?: number;
   uses: string[]; seasons: string[]; care: string[]; origin?: string; certifications: string[];
-  collections: string[]; isNew?: boolean; status: 'published' | 'draft';
+  collections: string[]; isNew?: boolean; core?: boolean; status: 'published' | 'draft';
   name: L10n; editorial: L10n; reviewed: Lang[]; createdAt: string;
   variants: Variant[];
 }
@@ -25,7 +25,7 @@ export interface ProductPrivate extends ProductCore {
   costMinor: number; supplierId: string; keywords: string; notes?: string; seoTitle?: L10n; seoDesc?: L10n;
 }
 export interface PublicVariant extends Variant { maxCm: number; totalCm: number; stock: 'in' | 'low' | 'out' }
-export interface ProductPublic extends Omit<ProductCore, 'variants'> { variants: PublicVariant[] }
+export interface ProductPublic extends Omit<ProductCore, 'variants'> { variants: PublicVariant[]; offer?: { id: string; pct: number } }
 
 export interface Roll {
   id: string; productId: string; variantId: string; initialCm: number; remainingCm: number; reservedCm: number;
@@ -56,6 +56,7 @@ export interface Order {
   shippingMethod: string; status: 'paid' | 'preparing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded' | 'partially_refunded';
   refundedMinor: number; attribution: { source: string; medium: string; campaign: string; channel: string }; demo: true;
   history: { at: string; status: string; by: string; note?: string }[]; tracking?: string;
+  shipTo?: { name: string; address: string; postcode: string; city: string; country: string; phone: string }; payMethod?: string;
 }
 export interface Expense { id: string; date: string; category: 'ads' | 'packaging' | 'shipping' | 'fees' | 'software' | 'other'; amountMinor: number; vatMinor: number; note: string; entryId: string }
 
@@ -80,11 +81,15 @@ export interface AnalyticsDay {
 }
 export interface AdMonth { month: string; campaign: string; spendMinor: number; impressions: number; clicks: number; orders: number; revenueMinor: number }
 export interface LiveEvent { at: string; kind: string; label: string; path: string; valueMinor?: number; consent: string; channel: string; team: boolean }
-export interface Collection { id: string; name: L10n; active: boolean; from?: string; to?: string; order: number; productIds: string[]; nav: boolean }
+export interface Collection {
+  id: string; name: L10n; active: boolean; from?: string; to?: string; order: number; productIds: string[]; nav: boolean;
+  // an offer: a discount for the whole offer, by material or hand-picked, core fabrics left out, a % per fabric, best items first
+  discountPct?: number; scope?: 'all' | 'materials' | 'manual'; materials?: string[]; excludeCore?: boolean; perProduct?: Record<string, number>; featured?: string[];
+}
 
 export interface Settings {
   costing: Costing; vatBp: number; lowStockCm: number; remnantCm: number; accountRequired: boolean; baseCurrency: 'EUR';
-  feePct: number; feeFixedMinor: number; packagingMinor: number; shipCostMinor: number;
+  feePct: number; feeFixedMinor: number; packagingMinor: number; shipCostMinor: number; newDays?: number;
 }
 export interface DB {
   version: number; seededAt: string; settings: Settings;

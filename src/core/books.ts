@@ -3,6 +3,7 @@
 // (to be validated by the business's accountant).
 import type { DB, Entry, EntryLine, Acct, Purchase, Payment, Credit, Order, OrderLine, Expense, Roll, ProductPrivate, Unit } from './types.ts';
 import { allocate, costOf, free, reaverage, rollsOf, stockValue, maxPiece, totalFree } from './inventory.ts';
+import { offerFor, offerPrice } from './offers.ts';
 import { lineTotal, vatOfGross, checkQty, mulDiv } from './money.ts';
 
 type AType = 'asset' | 'liability' | 'equity' | 'revenue' | 'contra' | 'expense';
@@ -239,12 +240,13 @@ export function recordCredit(db: DB, d: CreditDraft, by: string): Credit {
 // ---------- orders ----------
 export interface CartLine { productId: string; variantId: string; qty: number; split?: boolean }
 export interface CheckoutInput {
+  shipTo?: Order['shipTo']; payMethod?: string;
   lines: CartLine[]; email: string; customerId?: string | null; name?: string; country: string; lang: Order['lang'];
   displayCurrency: string; fxMicro: number; shippingMethod: string; shippingMinor: number; vatBp: number; discountMinor?: number;
   attribution: Order['attribution']; date: string; at?: string;
 }
 /** Server-side pricing and stock check. Never trust prices sent by a browser. */
-export function priceLines(db: DB, lines: CartLine[]): { lines: (OrderLine & { error?: string; max: number })[]; subtotalMinor: number; ok: boolean } {
+export function priceLines(db: DB, lines: CartLine[], day = new Date().toISOString().slice(0, 10)): { lines: (OrderLine & { error?: string; max: number })[]; subtotalMinor: number; ok: boolean } {
   let ok = true, subtotal = 0;
   const out = lines.map(l => {
     const p = db.products.find(x => x.id === l.productId && x.status === 'published');
@@ -254,8 +256,9 @@ export function priceLines(db: DB, lines: CartLine[]): { lines: (OrderLine & { e
     const split = p.unit === 'piece' || !!l.split;
     const max = split ? totalFree(rolls) : maxPiece(rolls);
     const chk = checkQty(p, l.qty, max);
-    const totalMinor = lineTotal(p.priceMinor, p.unit, l.qty);
-    const line = { productId: p.id, variantId: v.id, sku: v.sku, name: p.name.fr || p.id, unit: p.unit, qty: l.qty, unitPriceMinor: p.priceMinor, totalMinor, cogsMinor: 0, picks: [], split, max } as OrderLine & { error?: string; max: number };
+    const off = offerFor(p, db.collections, day), unit = off ? offerPrice(p.priceMinor, off.pct) : p.priceMinor;
+    const totalMinor = lineTotal(unit, p.unit, l.qty);
+    const line = { productId: p.id, variantId: v.id, sku: v.sku, name: p.name.fr || p.id, unit: p.unit, qty: l.qty, unitPriceMinor: unit, totalMinor, cogsMinor: 0, picks: [], split, max } as OrderLine & { error?: string; max: number };
     if (!chk.ok) { ok = false; line.error = chk.code === 'max' && !split && totalFree(rolls) >= l.qty ? 'no_continuous' : chk.code; }
     subtotal += totalMinor;
     return line;
@@ -265,7 +268,7 @@ export function priceLines(db: DB, lines: CartLine[]): { lines: (OrderLine & { e
 export function placeOrder(db: DB, c: CheckoutInput, by = 'storefront'): Order {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) fail('bad_email');
   if (!c.lines.length) fail('empty_cart');
-  const priced = priceLines(db, c.lines);
+  const priced = priceLines(db, c.lines, c.date);
   if (!priced.ok) fail('cart_invalid', 'some lines changed', priced.lines.filter(l => l.error));
   const lines: OrderLine[] = [];
   for (const l of priced.lines) {
@@ -296,6 +299,7 @@ export function placeOrder(db: DB, c: CheckoutInput, by = 'storefront'): Order {
     id: nextId(db, 'O'), number: '', customerId: cust.id, email: c.email, date: c.date, lang: c.lang, displayCurrency: c.displayCurrency, fxMicro: c.fxMicro,
     country: c.country, lines, subtotalMinor: subtotal, discountMinor: discount, shippingMinor: ship, vatMinor: vat, vatBp: bp, totalMinor: total,
     shippingMethod: c.shippingMethod, status: 'paid', refundedMinor: 0, attribution: c.attribution, demo: true, history: [{ at, status: 'paid', by }],
+    ...(c.shipTo ? { shipTo: c.shipTo } : {}), ...(c.payMethod ? { payMethod: c.payMethod } : {}),
   };
   o.number = `LN-${o.date.slice(2, 4)}${o.date.slice(5, 7)}-${o.id.slice(2)}`;
   const cogs = lines.reduce((s, l) => s + l.cogsMinor, 0);

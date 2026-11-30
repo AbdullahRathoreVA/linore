@@ -4,6 +4,7 @@
 import type { DB, Order, Lang } from '../core/types.ts';
 import * as B from '../core/books.ts';
 import { publicCatalog } from '../core/catalog.ts';
+import { publicOffers, effective } from '../core/offers.ts';
 import { market } from '../config/markets.ts';
 import { toMicro } from '../core/money.ts';
 
@@ -26,10 +27,11 @@ export async function tx<T>(fn: (db: DB) => T): Promise<T> {
   const db = structuredClone(await loadDb());
   const r = fn(db);
   cache = db; save(db);
+  try { localStorage.setItem('linore.offers', JSON.stringify(publicOffers(db.collections))); } catch { /* storage full */ }
   return r;
 }
-export async function resetSandbox() { localStorage.removeItem(KEY); cache = null; }
-export async function publicFromSandbox() { const db = await loadDb(); return publicCatalog(db.products, db.rolls, db.settings.lowStockCm); }
+export async function resetSandbox() { localStorage.removeItem(KEY); localStorage.removeItem('linore.offers'); cache = null; }
+export async function publicFromSandbox() { const db = await loadDb(), day = new Date().toISOString().slice(0, 10); return publicCatalog(db.products, db.rolls, db.settings.lowStockCm, db.settings.newDays ?? 28).map(p => effective(p, db.collections, day)); }
 const publicOrder = (o: Order) => ({ id: o.id, number: o.number, date: o.date, status: o.status, totalMinor: o.totalMinor, vatMinor: o.vatMinor, shippingMinor: o.shippingMinor, discountMinor: o.discountMinor,
   subtotalMinor: o.subtotalMinor, vatBp: o.vatBp, lang: o.lang, email: o.email, shippingMethod: o.shippingMethod, refundedMinor: o.refundedMinor,
   country: o.country, tracking: o.tracking, lines: o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, unit: l.unit, qty: l.qty, totalMinor: l.totalMinor, unitPriceMinor: l.unitPriceMinor })) });
@@ -37,14 +39,14 @@ export async function priceCart(lines: B.CartLine[]) {
   const db = await loadDb(), r = B.priceLines(db, lines);
   return { ok: r.ok, subtotalMinor: r.subtotalMinor, lines: r.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, unitPriceMinor: l.unitPriceMinor, totalMinor: l.totalMinor, error: l.error, max: l.max })) };
 }
-export interface CheckoutForm { email: string; name: string; country: string; method: string; lang: Lang; currency: string; usdRate: number; createAccount: boolean; marketing: boolean; marketingWording: string; attribution: Order['attribution'] }
+export interface CheckoutForm { shipTo?: B.CheckoutInput['shipTo']; payMethod?: string; email: string; name: string; country: string; method: string; lang: Lang; currency: string; usdRate: number; createAccount: boolean; marketing: boolean; marketingWording: string; attribution: Order['attribution'] }
 export async function checkout(lines: B.CartLine[], f: CheckoutForm) {
   const m = market(f.country);
   if (!m || !m.active) B.fail('no_shipping');
   const method = m!.methods.find(x => x.id === f.method) || m!.methods[0];
   const today = new Date().toISOString().slice(0, 10);
   return tx(db => {
-    const o = B.placeOrder(db, { lines, email: f.email, name: f.name, country: f.country, lang: f.lang, displayCurrency: f.currency, fxMicro: f.currency === 'USD' ? toMicro(f.usdRate) : 1_000_000,
+    const o = B.placeOrder(db, { lines, email: f.email, name: f.name, country: f.country, shipTo: f.shipTo, payMethod: f.payMethod, lang: f.lang, displayCurrency: f.currency, fxMicro: f.currency === 'USD' ? toMicro(f.usdRate) : 1_000_000,
       shippingMethod: method.id, shippingMinor: method.minor, vatBp: m!.vatBp, attribution: f.attribution, date: today });
     const c = db.customers.find(x => x.id === o.customerId)!;
     if (f.createAccount) c.account = true;

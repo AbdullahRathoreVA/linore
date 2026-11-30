@@ -45,3 +45,5 @@ pre{white-space:pre-wrap;font-size:12px;background:#FAF8F4;padding:10px;border-r
 .exp{display:inline-flex;flex-wrap:wrap;gap:6px;vertical-align:middle}.exp .exp-x{border-color:#1D6F42;color:#1D6F42}.exp .exp-p{border-color:#9C3B2A;color:#9C3B2A}
 
 .chat header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.chat header small{color:#7c7263}.chat ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}.chat .q{margin:0;font-weight:600}.chat .a{margin:2px 0 0;padding-left:10px;border-left:3px solid #c9a646}.chat .muted{color:#7c7263;font-size:12px}
+
+.new-order{position:fixed;z-index:200;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:12px 16px;border-radius:10px;background:#15110e;color:#F6EBD0;border:1px solid #C9A646;box-shadow:0 16px 40px -12px rgba(0,0,0,.6);animation:noIn .4s ease-out}.new-order strong{color:#F3D58A}.new-order .link{color:#E8DCC0}@keyframes noIn{from{opacity:0;transform:translate(-50%,-12px)}}

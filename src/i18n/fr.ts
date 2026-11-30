@@ -76,7 +76,7 @@ export default {
   'cart.shipLater': 'Calculée à l’étape suivante', 'cart.total': 'Total', 'cart.checkout': 'Commander', 'cart.vat': 'TTC', 'cart.line': '{len} × {price}/m', 'cart.changed': 'Ce tissu a changé : {msg}',
   'co.title': 'Commande', 'co.steps': 'Coordonnées · Livraison · Paiement', 'co.guest': 'Commander sans compte', 'co.haveAccount': 'Déjà cliente ? Se connecter',
   'co.contact': 'Coordonnées', 'co.email': 'E-mail', 'co.first': 'Prénom', 'co.last': 'Nom', 'co.address': 'Adresse', 'co.postcode': 'Code postal', 'co.city': 'Ville', 'co.country': 'Pays',
-  'co.phone': 'Téléphone (facultatif, pour le transporteur)', 'co.delivery': 'Livraison', 'co.method': 'Mode de livraison', 'co.days': '{a} à {b} jours ouvrés', 'co.payment': 'Paiement',
+  'co.phone': 'Téléphone (pour le transporteur)', 'co.delivery': 'Livraison', 'co.method': 'Mode de livraison', 'co.days': '{a} à {b} jours ouvrés', 'co.payment': 'Paiement',
   'co.demoPay': 'Paiement simulé : aucune carte n’est demandée et rien n’est débité.', 'co.pay': 'Payer {total} (simulation)', 'co.summary': 'Récapitulatif',
   'co.account': 'Créer mon compte avec ces informations (facultatif)', 'co.marketing': 'Recevoir nouveautés et conseils par e-mail (facultatif, sans effet sur la commande)',
   'co.terms': 'En commandant, vous acceptez nos conditions de vente (brouillon de démonstration).', 'co.noShip': 'Nous ne livrons pas encore ce pays. Vous pouvez continuer à parcourir la boutique.',
@@ -232,4 +232,5 @@ export default {
   'tm.h': 'h',
   'tm.m': 'min',
   'tm.s': 's',
+  'co.badPhone': 'Numéro de téléphone incomplet.',
 };

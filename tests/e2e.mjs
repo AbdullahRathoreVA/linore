@@ -47,7 +47,7 @@ await run('1 Beginner (FR desktop): home → filter → product → length → b
   await page.waitForSelector('[data-app-root] .line');
   await page.locator('[data-app-root] a.btn-primary').click();
   await page.waitForSelector('[data-co]');
-  for (const [k, v] of [['email', 'camille.e2e@example.com'], ['first', 'Camille'], ['last', 'Test'], ['address', '12 rue de la Demo'], ['postcode', '75011'], ['city', 'Paris']]) await page.fill(`#${k}`, v);
+  for (const [k, v] of [['email', 'camille.e2e@example.com'], ['first', 'Camille'], ['last', 'Test'], ['address', '12 rue de la Demo'], ['postcode', '75011'], ['city', 'Paris'], ['phone', '06 12 34 56 78']]) await page.fill(`#${k}`, v);
   await page.locator('[data-pay]').click();
   await page.waitForSelector('text=Commande simulée', { timeout: 8000 });
   orderNo = (await page.locator('[data-app-root] h2').innerText()).match(/LN-[\d-]+/)?.[0] || '';
