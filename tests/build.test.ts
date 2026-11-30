@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-for (const [dir, mode] of [['dist', 'demo'], ['.prod', 'production']]) if (!existsSync(join(dir, 'index.html'))) execFileSync(process.execPath, ['--no-warnings', 'scripts/build.ts', `--mode=${mode}`, `--out=${dir}`]);
+for (const [dir, mode] of [['dist', 'demo'], ['.prod', 'production']]) if (dir === '.prod' || !existsSync(join(dir, 'index.html'))) execFileSync(process.execPath, ['--no-warnings', 'scripts/build.ts', `--mode=${mode}`, `--out=${dir}`]);
 const files = (d: string, acc: string[] = []) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) files(p, acc); else acc.push(p); } return acc; };
 const norm = (p: string) => p.replace(/\\/g, '/');
 const all = files('dist').map(norm);
@@ -44,8 +44,12 @@ test('production build is indexable and lists every public page in the sitemaps'
   const robots = readFileSync('.prod/robots.txt', 'utf8');
   assert.match(robots, /Sitemap: https:\/\/.+\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/admin\//);
-  const locs = ['fr', 'en', 'es', 'de', 'it', 'ar'].flatMap(l => [...readFileSync(`.prod/sitemap-${l}.xml`, 'utf8').matchAll(/<loc>/g)]).length;
-  assert.equal(locs, 438);
+  // every indexable page is in a sitemap, exactly once, and nothing else is (the count follows the catalogue)
+  const locs = ['fr', 'en', 'es', 'de', 'it', 'ar'].flatMap(l => [...readFileSync(`.prod/sitemap-${l}.xml`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname));
+  const indexable = files('.prod').map(norm).filter(f => f.endsWith('/index.html') && readFileSync(f, 'utf8').includes('<meta name="robots" content="index, follow')).map(f => f.slice('.prod'.length).replace(/index\.html$/, ''));
+  assert.ok(indexable.length >= 400, `only ${indexable.length} indexable pages`);
+  assert.equal(new Set(locs).size, locs.length, 'a page is listed twice');
+  assert.deepEqual([...locs].sort(), [...indexable].sort());
 });
 test('product pages carry Product data whose price equals the visible price, in every language', () => {
   const ps = all.filter(f => /\/(fr\/tissu|en\/fabric|ar\/fabric)\/[^/]+\/index\.html$/.test(f));

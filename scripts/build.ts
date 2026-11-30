@@ -76,12 +76,12 @@ if (adminCss) w('css/admin.css', adminCss);
 
 // ---------- images ----------
 for (const p of pub) for (const v of p.variants) w(`img/sw/${v.id}.svg`, swatchSvg({ id: v.id, pattern: p.pattern, type: p.type, hex: v.hex, hex2: v.hex2, scaleCm: p.scaleCm, sheen: p.sheen, opacity: p.opacity }));
-w('img/icons.svg', readFileSync('src/assets/icons.svg', 'utf8'));
 w('img/studio-poster.svg', readFileSync('src/assets/studio-poster.svg', 'utf8'));
 if (existsSync('brand/out')) cpSync('brand/out', join(OUT, 'brand'), { recursive: true });
 
 // ---------- pages ----------
 const urls: { lang: Lang; path: string; alternates: Partial<Record<Lang, string>>; lastmod: string; images?: string[]; xdefault?: string }[] = [];
+V.setSprite(readFileSync('src/assets/icons.svg', 'utf8').replace(/<defs>[\s\S]*?<\/defs>/, '').replace(/<symbol id="/g, '<symbol id="i-').replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">').replace(/\n/g, ''));
 const ctxFor = (l: Lang): V.Ctx => ({ lang: l, t: T[l], mode: MODE, base: BASE, products: pub, now: DEMO_TODAY, collections: activeCollections, productPath, version: VERSION });
 const emit = (p: string, html: string, l: Lang, alternates: Partial<Record<Lang, string>>, index = true, images?: string[], lastmod = DEMO_TODAY) => {
   w(`${p.replace(/^\//, '')}index.html`, html.replace(/\/js\/client\/site\.js\?v=[^"]+/g, `/js/${VERSION}/client/site.js`).replace(/\/js\/root\.js\?v=[^"]+/g, '/js/root.js'));

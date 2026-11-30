@@ -186,7 +186,7 @@ async function wishPage(t: T) {
   refreshPrices();
 }
 export function miniCard(p: ProductPublic, cat: { paths: Record<string, string>; fabricSeg: Record<string, string> }, t: T) {
-  return `<article class="card"><a class="card-media pinked" href="${productHref(cat, p.id)}" tabindex="-1" aria-hidden="true"><img src="/img/sw/${p.variants[0].id}.svg" alt="" width="400" height="400" loading="lazy"></a><div class="card-body"><h3 class="card-title"><a href="${productHref(cat, p.id)}">${esc(nm(p))}</a></h3><p class="card-price">${priceSpan(p.priceMinor)}<span class="unit">${esc(t(p.unit === 'm' ? 'card.perm' : 'card.piece'))}</span></p><p class="card-meta">${esc(t('card.colours', { n: p.variants.length }))}</p></div><button class="heart" type="button" data-wish="${p.id}" aria-pressed="${wish.all().includes(p.id)}" aria-label="${esc(t('pdp.wish'))}"><svg class="ic" aria-hidden="true"><use href="/img/icons.svg#heart"/></svg></button></article>`;
+  return `<article class="card"><a class="card-media pinked" href="${productHref(cat, p.id)}" tabindex="-1" aria-hidden="true"><img src="/img/sw/${p.variants[0].id}.svg" alt="" width="400" height="400" loading="lazy"></a><div class="card-body"><h3 class="card-title"><a href="${productHref(cat, p.id)}">${esc(nm(p))}</a></h3><p class="card-price">${priceSpan(p.priceMinor)}<span class="unit">${esc(t(p.unit === 'm' ? 'card.perm' : 'card.piece'))}</span></p><p class="card-meta">${esc(t('card.colours', { n: p.variants.length }))}</p></div><button class="heart" type="button" data-wish="${p.id}" aria-pressed="${wish.all().includes(p.id)}" aria-label="${esc(t('pdp.wish'))}"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button></article>`;
 }
 
 // ---------- search results ----------

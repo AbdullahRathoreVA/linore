@@ -409,3 +409,23 @@ body.has-buybar .ev-timer{bottom:calc(84px + env(safe-area-inset-bottom))}
 .pay-apple{min-height:52px;border:0;border-radius:var(--r);background:#000;color:#fff;font:600 18px -apple-system,'SF Pro Text','Segoe UI',sans-serif;letter-spacing:-.01em}
 .pay-apple span::before{content:'';display:inline-block;width:17px;height:20px;margin-inline-end:4px;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath fill='%23fff' d='M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1 7.4c-1.9 3.3-.5 8.2 1.4 10.9.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.7 1-1.5 1.5-3 1.5-3.1-.1 0-2.9-1.1-3-4.6zM11.4 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z'/%3E%3C/svg%3E") no-repeat center/contain}
 @media(max-width:420px){.pay-row{grid-template-columns:1fr}}
+
+/* header buttons stand out on every phone */
+.site-header .menu-btn,.site-header .cart-btn{flex:none;width:42px;height:42px;margin:1px;border-radius:50%;box-shadow:0 3px 10px -4px rgba(34,30,26,.45)}
+.site-header .menu-btn{background:var(--encre);color:#F6EBD0}.site-header .menu-btn:hover{background:#3a332c}
+.site-header .cart-btn{background:var(--garance);color:#fff}.site-header .cart-btn:hover{background:var(--garance2)}
+.site-header .menu-btn .ic,.site-header .cart-btn .ic{width:21px;height:21px;stroke-width:1.9}
+.site-header .cart-btn .count{top:-3px;inset-inline-end:-3px;background:var(--encre);color:#F6EBD0;box-shadow:0 0 0 2px var(--lin)}
+
+/* countdown: a small card in the corner, the same size on every phone; the whole card opens the offer */
+.ev-timer{width:176px;padding:7px 9px 8px;border-radius:12px}
+.evt-x{top:0;inset-inline-end:0;width:28px;height:28px;font-size:12px;z-index:2}
+.evt-t{margin:0 20px 5px 0;font-size:13px;line-height:1.15}.evt-t::after{content:' →';color:#E2C77E}
+.evt-s{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.evt-clock{grid-template-columns:repeat(4,1fr);gap:4px;margin:0}.evt-clock span{padding:3px 0;border-radius:7px}.evt-clock b{font-size:14.5px}.evt-clock small{margin-top:1px;font-size:8.5px}
+.ev-timer .evt-go{position:static;display:block;width:auto;min-height:0;height:0;padding:0;overflow:hidden;font-size:0;line-height:0;border:0;background:none}
+.ev-timer .evt-go::after{content:'';position:absolute;inset:0;border-radius:inherit;z-index:1}
+.ev-timer .evt-go:focus-visible::after{outline:2px solid #F3D58A;outline-offset:2px}
+
+/* the product page never gets wider than a narrow phone */
+.pdp>*,fieldset{min-width:0}.buy-form{grid-template-columns:minmax(0,1fr)}

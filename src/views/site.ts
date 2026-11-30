@@ -28,7 +28,10 @@ export const price = (minor: number, c: Ctx, unit?: 'm' | 'piece') =>
   `<bdi><span class="price" data-eur="${minor}"${unit ? ` data-unit="${unit}"` : ''}>${esc(money(minor, 'EUR', intl(c.lang)))}</span>${unit ? `<span class="unit">${c.t(unit === 'm' ? 'card.perm' : 'card.piece')}</span>` : ''}</bdi>`;
 export const comp = (p: ProductPublic, c: Ctx) => p.composition.map(([f, n]) => `${new Intl.NumberFormat(intl(c.lang)).format(n)} % ${c.t(`fib.${f}`)}`).join(', ');
 export const swatchUrl = (variantId: string) => `/img/sw/${variantId}.svg`;
-const icon = (name: string) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="/img/icons.svg#${name}"/></svg>`;
+const icon = (name: string) => `<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
+// the icon set itself, once per page (set by the build): works on every browser, no extra request
+let SPRITE = '';
+export const setSprite = (svg: string) => { SPRITE = svg; };
 export const nameOf = (p: ProductPublic, l: Lang) => pick(p.name, l);
 
 export function selvedge(p: ProductPublic, c: Ctx): string {
@@ -181,7 +184,7 @@ const NO_POSTER = ['cart', 'checkout', 'account'];
 export const POSTER_JS = "(function(){try{var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],t=new Date(),d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e)return;document.documentElement.className+=' ev-'+e.getAttribute('data-ev');if(document.cookie.indexOf('linore_noev=1')>-1)return;var n=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null,r=document.referrer,inside=!!r&&r.indexOf(location.origin+'/')===0;if(!f&&inside&&!(n&&n.type==='reload'))return;e.hidden=false;e.className+=' on';}catch(err){}})();";
 export function page(m: PageMeta, c: Ctx, body: string): string {
   const ev = NO_POSTER.includes(m.page || '') ? '' : posters(c);
-  return `${head(m, c)}<body>${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;
+  return `${head(m, c)}<body>${SPRITE}${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;
 }
 const crumbs = (items: [string, string?][], c: Ctx) =>
   `<nav class="crumbs wrap" aria-label="breadcrumb"><ol>${items.map(([name, href], i) => `<li>${href && i < items.length - 1 ? `<a href="${href}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}</li>`).join('')}</ol></nav>`;
@@ -204,7 +207,7 @@ function drapeHero(c: Ctx): string {
   return `<div class="hero-art drape-hero" data-drape-hero>
 <div class="dh-stage"><span class="dh-rail" aria-hidden="true"></span><img class="dh-still" src="${swatchUrl(vOf(p0).id)}" alt="" width="400" height="400" fetchpriority="high"><span class="dh-folds" aria-hidden="true"></span><canvas class="dh-canvas" aria-hidden="true"></canvas><p class="dh-hint" aria-hidden="true">${icon('cube')} ${esc(t('hero.hint'))}</p></div>
 <div class="dh-tag"><button type="button" class="dh-btn" data-dh-prev aria-label="${esc(t('hero.prev'))}">‹</button><a class="dh-info" href="${c.productPath(p0, l)}">${info(p0)}</a><button type="button" class="dh-btn" data-dh-next aria-label="${esc(t('hero.next'))}">›</button></div>
-<template data-dh-items>${ps.map(p => `<span data-href="${c.productPath(p, l)}" data-src="${swatchUrl(vOf(p).id)}" data-sheen="${Math.min(1, (p.sheen || 0) / 3).toFixed(2)}"${p.material === 'velvet' ? ' data-velvet' : ''}>${info(p)}</span>`).join('')}</template></div>`;
+<template data-dh-items>${ps.map(p => `<span data-id="${p.id}" data-href="${c.productPath(p, l)}" data-src="${swatchUrl(vOf(p).id)}" data-sheen="${Math.min(1, (p.sheen || 0) / 3).toFixed(2)}"${p.material === 'velvet' ? ' data-velvet' : ''}>${info(p)}</span>`).join('')}</template></div>`;
 }
 function picksRow(c: Ctx): string {
   const sale = c.products.filter(p => p.compareAtMinor && p.compareAtMinor > p.priceMinor && p.status === 'published');

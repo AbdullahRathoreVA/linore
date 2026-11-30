@@ -26,9 +26,20 @@ export const applyOffers = () => done ||= (async () => {
   }
   // prices on the product cards of this page
   const cards = [...document.querySelectorAll<HTMLElement>('article.card[data-id]')];
-  const anyRunning = all.some(c => running(c, day)), anyBaked = cards.some(c => c.dataset.offer);
-  if (!cards.length || (!anyRunning && !anyBaked)) return;
+  const tpl = document.querySelector<HTMLTemplateElement>('[data-drape-hero] template'), heroItems = tpl ? [...tpl.content.children] as HTMLElement[] : [];
+  const anyRunning = all.some(c => running(c, day)), anyBaked = cards.some(c => c.dataset.offer) || heroItems.some(i => i.querySelector('.dh-price s'));
+  if ((!cards.length && !heroItems.length) || (!anyRunning && !anyBaked)) return;
   const [cat, t] = await Promise.all([catalog(), loadT()]);
+  // the 3D fabric's label on the home page follows the same rule (a sale that ended since the build disappears)
+  const info = document.querySelector<HTMLAnchorElement>('[data-drape-hero] .dh-info');
+  for (const it of heroItems) {
+    const p = cat.products.find(x => x.id === it.dataset.id), pr = it.querySelector('.dh-price');
+    if (!p || !pr) continue;
+    const e = effective(p, all, day);
+    pr.innerHTML = `${e.compareAtMinor && e.compareAtMinor > e.priceMinor ? `<s>${priceHtml(e.compareAtMinor)}</s> ` : ''}${priceHtml(e.priceMinor, p.unit, p.unit === 'm' ? t('card.perm') : t('card.piece'))}`;
+    const shown = info?.getAttribute('href') === it.dataset.href ? info.querySelector('.dh-price') : null;
+    if (shown) shown.innerHTML = pr.innerHTML;
+  }
   for (const el of cards) {
     const p = cat.products.find(x => x.id === el.dataset.id);
     if (!p) continue;
