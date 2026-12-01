@@ -1,15 +1,15 @@
-// Who talks to the live workshop from this device: a staff member signed in with their personal PIN (12 hours), or the
-// owner with the owner key. Both are kept on this device only; signing out forgets them.
-export const OWNER_KEY = 'linore.ownerKey', STAFF_KEY = 'linore.staff';
+// Staff use a personal code; owner authentication uses a server session cookie.
+export const STAFF_KEY = 'linore.staff';
 export type StaffSession = { token: string; name: string; role: 'staff' | 'operations'; expires: string };
 
 export function staffSession(): StaffSession | null {
   try { const s = JSON.parse(localStorage.getItem(STAFF_KEY) || 'null') as StaffSession | null; return s && Date.parse(s.expires) > Date.now() ? s : null; } catch { return null; }
 }
-export const ownerKey = () => { try { return localStorage.getItem(OWNER_KEY) || ''; } catch { return ''; } };
+export const ownerSignedIn = async () => { try { return (await api<{ owner: boolean }>('/api/admin/session')).owner === true; } catch { return false; } };
+export const signOutOwner = () => api('/api/admin/session', { method: 'DELETE' });
 /** Call the workshop API as the signed-in staff member (or the owner); errors carry the HTTP status. */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}, asOwner = false): Promise<T> {
-  const s = staffSession(), key = ownerKey(), auth = asOwner ? key : s?.token || key;
+  const auth = asOwner ? undefined : staffSession()?.token;
   const r = await fetch(path, {
     method: init.method || 'GET', cache: 'no-store',
     headers: { ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(auth ? { authorization: `Bearer ${auth}` } : {}) },

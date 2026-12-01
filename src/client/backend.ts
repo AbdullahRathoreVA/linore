@@ -8,12 +8,12 @@ import { publicOffers, effective } from '../core/offers.ts';
 import { market } from '../config/markets.ts';
 import { toMicro } from '../core/money.ts';
 
-const KEY = 'linore.db';
+const KEY = document.documentElement.dataset.catalogue === 'real' ? 'linore.real.db' : 'linore.db';
 let cache: DB | null = null;
 export async function loadDb(): Promise<DB> {
   if (cache) return cache;
   const raw = localStorage.getItem(KEY);
-  if (raw) { try { return (cache = JSON.parse(raw) as DB); } catch { localStorage.removeItem(KEY); } }
+  if (raw) { try { cache = JSON.parse(raw) as DB; cache.settings.freeShippingMinor ??= 8000; return cache; } catch { localStorage.removeItem(KEY); } }
   cache = await (await fetch('/data/sandbox-seed.json')).json() as DB;
   save(cache);
   return cache;
@@ -37,7 +37,7 @@ const publicOrder = (o: Order) => ({ id: o.id, number: o.number, date: o.date, s
   country: o.country, tracking: o.tracking, lines: o.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, unit: l.unit, qty: l.qty, totalMinor: l.totalMinor, unitPriceMinor: l.unitPriceMinor })) });
 export async function priceCart(lines: B.CartLine[]) {
   const db = await loadDb(), r = B.priceLines(db, lines);
-  return { ok: r.ok, subtotalMinor: r.subtotalMinor, lines: r.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, unitPriceMinor: l.unitPriceMinor, totalMinor: l.totalMinor, error: l.error, max: l.max })) };
+  return { ok: r.ok, discounted: r.discounted, freeShippingMinor: db.settings.freeShippingMinor ?? 8000, subtotalMinor: r.subtotalMinor, lines: r.lines.map(l => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, unitPriceMinor: l.unitPriceMinor, totalMinor: l.totalMinor, error: l.error, max: l.max })) };
 }
 export interface CheckoutForm { shipTo?: B.CheckoutInput['shipTo']; payMethod?: string; email: string; name: string; country: string; method: string; lang: Lang; currency: string; usdRate: number; createAccount: boolean; marketing: boolean; marketingWording: string; attribution: Order['attribution'] }
 export async function checkout(lines: B.CartLine[], f: CheckoutForm) {

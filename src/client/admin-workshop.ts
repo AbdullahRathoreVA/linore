@@ -3,7 +3,7 @@
 // seconds. Staff see it after signing in with their personal code; the owner with the owner key.
 import { esc, pill, kpi, num } from './admin-ui.ts';
 import type { Page } from './admin.ts';
-import { api, staffSession, ownerKey, OWNER_KEY } from './live.ts';
+import { api } from './live.ts';
 import { alang, locale } from './admin-i18n.ts';
 import type { WOrder } from './ticket.ts';
 
@@ -15,10 +15,8 @@ const GO: Record<string, string> = { new: 'Start cutting', cutting: 'Cut and pac
 const STATE: Record<Status, [string, 'warn' | 'info' | 'ok' | 'muted']> = { new: ['To cut', 'warn'], cutting: ['Cutting', 'info'], ready: ['Ready to ship', 'ok'], shipped: ['Shipped', 'muted'] };
 let timer = 0;
 
-export function workshop(): Page {
-  if (!staffSession() && !ownerKey()) return { title: 'Workshop (live)', html: `<section class="panel"><p>Sign in with your personal code (PIN) to see the live orders. The owner can also use the owner key here.</p>
-<form class="inline" data-key><label class="f"><span>Owner key (ADMIN_TOKEN)</span><input name="k" type="password" autocomplete="off" required></label><button class="btn">Save on this device</button></form></section>`,
-    bind: r => r.querySelector('[data-key]')?.addEventListener('submit', e => { e.preventDefault(); localStorage.setItem(OWNER_KEY, ((e.target as HTMLFormElement).elements.namedItem('k') as HTMLInputElement).value.trim()); dispatchEvent(new HashChangeEvent('hashchange')); }) };
+export function workshop(live: boolean): Page {
+  if (!live) return { title: 'Workshop (live)', html: '<section class="panel"><p>Sign in with your personal code to view live orders.</p><button class="btn ghost" type="button" data-account-signin>Go to sign-in</button></section>' };
   return { title: 'Workshop (live)', html: '<div data-live aria-live="polite"><p class="muted">Loading the live orders…</p></div>', bind: start };
 }
 

@@ -3,17 +3,15 @@
 // remote), or with a link for a computer or tablet; both are shown once and can be revoked at any time.
 import { esc, pill, table } from './admin-ui.ts';
 import type { Page } from './admin.ts';
-import { api, ownerKey, OWNER_KEY } from './live.ts';
+import { api } from './live.ts';
 import { locale, alang } from './admin-i18n.ts';
 
 type Staff = { id: string; name: string; role: string; created_at: string; last_login: string | null };
 type Screen = { id: string; name: string; created_at: string; last_seen: string | null; revoked_at: string | null };
 const ROLE: Record<string, string> = { staff: 'Workshop · orders', operations: 'Operations · stock, suppliers, accounts' };
 
-export function team(): Page {
-  if (!ownerKey()) return { title: 'Team and TV screen', html: `<section class="panel"><p>Personal codes for the staff and the TV screens are managed with the owner key (ADMIN_TOKEN). It is kept on this device only.</p>
-<form class="inline" data-key><label class="f"><span>Owner key (ADMIN_TOKEN)</span><input name="k" type="password" autocomplete="off" required></label><button class="btn">Save on this device</button></form></section>`,
-    bind: r => r.querySelector('[data-key]')?.addEventListener('submit', e => { e.preventDefault(); localStorage.setItem(OWNER_KEY, ((e.target as HTMLFormElement).elements.namedItem('k') as HTMLInputElement).value.trim()); dispatchEvent(new HashChangeEvent('hashchange')); }) };
+export function team(liveOwner: boolean, real = false): Page {
+  if (!liveOwner) return { title: 'Team and TV screen', html: '<section class="panel"><p>Sign in with your private owner code to register staff and link a TV.</p><button class="btn ghost" type="button" data-account-signin>Go to sign-in</button></section>' };
   const origin = location.origin;
   return { title: 'Team and TV screen', html: `<div class="grid2">
 <section class="panel"><h2>Staff codes</h2><p class="muted">Each person signs in with their own 6-digit code; their name then shows at the top. Workshop staff see the live orders and tickets; operations also see stock, suppliers and accounts.</p>
@@ -24,11 +22,10 @@ export function team(): Page {
 <form class="form" data-pair><div class="cols"><label class="f"><span>Code shown on the TV</span><input name="code" inputmode="numeric" maxlength="7" pattern="[0-9 ]{6,7}" required></label><label class="f"><span>Screen name</span><input name="name" maxlength="40" value="${alang() === 'fr' ? 'Télé de l’atelier' : 'Workshop TV'}"></label></div><p class="actions"><button class="btn">Link the TV</button></p></form>
 <h3>Or a link (computer or tablet)</h3><form class="inline" data-link><label class="f"><span>Screen name</span><input name="name" maxlength="40" value="${alang() === 'fr' ? 'Ordinateur de l’atelier' : 'Workshop computer'}"></label><button class="btn ghost">Create a link</button></form><div data-link-out aria-live="polite"></div>
 <div data-screen-list><p class="muted">Loading…</p></div>
-<h3>Try it</h3><p class="actions"><button type="button" class="btn ghost" data-test>Send a test order to the screens</button><a class="btn ghost" href="/atelier/#demo" target="_blank" rel="noopener">Open the demonstration screen ↗</a></p><p class="muted small" data-test-out></p></section></div>
-<p class="actions"><button type="button" class="link" data-forget>Forget the owner key on this device</button></p>`,
+${real ? '' : `<h3>Try it</h3><p class="actions"><button type="button" class="btn ghost" data-test>Send a test order to the screens</button><a class="btn ghost" href="/atelier/#demo" target="_blank" rel="noopener">Open the demonstration screen ↗</a></p>`}<p class="muted small" data-test-out></p></section></div>`,
     bind: r => {
       const when = (iso: string | null) => iso ? new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—';
-      const fail = (e: unknown) => `<p class="flash bad">${(e as { status?: number }).status === 401 ? 'The owner key was refused.' : (e as { status?: number }).status === 404 ? 'Unknown or expired code: check the code on the TV (it changes every 10 minutes).' : 'No connection to the server.'}</p>`;
+      const fail = (e: unknown) => `<p class="flash bad">${(e as { status?: number }).status === 401 ? 'Your owner session has expired. Sign in again.' : (e as { status?: number }).status === 404 ? 'Unknown or expired code: check the code on the TV (it changes every 10 minutes).' : 'No connection to the server.'}</p>`;
       const loadStaff = async () => {
         const el = r.querySelector('[data-staff-list]')!;
         try {
@@ -75,7 +72,7 @@ export function team(): Page {
           if (rm && confirm(`Remove ${rm.dataset.name}? Their code stops working at once.`)) { await api(`/api/admin/staff/${rm.dataset.rm}`, { method: 'DELETE' }, true); void loadStaff(); }
           if (rv && confirm(`Revoke the screen “${rv.dataset.name}”? It stops at its next refresh.`)) { await api(`/api/admin/screens/${rv.dataset.revoke}`, { method: 'DELETE' }, true); void loadScreens(); }
           if (el.closest('[data-test]')) { await api('/api/admin/screens/test', { method: 'POST', body: {} }, true); r.querySelector('[data-test-out]')!.textContent = 'Test order sent: it appears on the screens within 10 seconds.'; }
-          if (el.closest('[data-forget]')) { localStorage.removeItem(OWNER_KEY); dispatchEvent(new HashChangeEvent('hashchange')); }
+
         } catch (err) { r.querySelector('[data-test-out]')!.innerHTML = fail(err); }
       });
       void loadStaff(); void loadScreens();

@@ -7,6 +7,7 @@ import type { Lang, ProductPublic } from '../src/core/types.ts';
 import { LANG_LIST, LANGS, PLANNED } from '../src/core/i18n.ts';
 import { loadCatalog, T, DICTS } from '../src/data/load.ts';
 import { seedDb, DEMO_TODAY } from '../src/data/business.ts';
+import { emptyDb } from '../src/core/db.ts';
 import { publicCatalog, productSlug } from '../src/core/catalog.ts';
 import { effective, isOffer, pctFor, publicOffers } from '../src/core/offers.ts';
 import { swatchSvg } from '../src/core/swatch.ts';
@@ -20,6 +21,7 @@ import { screenHtml } from '../src/views/screen.ts';
 
 const arg = (k: string, d: string) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) || d;
 const MODE = arg('mode', process.env.SITE_MODE || 'demo') as 'demo' | 'production';
+const REAL = arg('catalogue', 'demo') === 'real';
 const OUT = arg('out', 'dist');
 const BASE = (process.env.SITE_URL || BRAND.siteUrl).replace(/\/$/, '');
 const ROOT = process.cwd();
@@ -29,8 +31,7 @@ rmSync(OUT, { recursive: true, force: true });
 const w = (p: string, s: string | Buffer) => { const f = join(OUT, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, s); };
 
 // ---------- data ----------
-const catalog = loadCatalog();
-const db = seedDb(catalog);
+const db = REAL ? emptyDb({ freeShippingMinor: 8000 }) : seedDb(loadCatalog());
 const pub = publicCatalog(db.products, db.rolls, db.settings.lowStockCm, db.settings.newDays ?? 28).map(p => effective(p, db.collections, new Date().toISOString().slice(0, 10)));
 const slugs = new Map<string, string>();
 for (const l of LANG_LIST) {
@@ -84,7 +85,7 @@ if (existsSync('brand/out')) cpSync('brand/out', join(OUT, 'brand'), { recursive
 // ---------- pages ----------
 const urls: { lang: Lang; path: string; alternates: Partial<Record<Lang, string>>; lastmod: string; images?: string[]; xdefault?: string }[] = [];
 V.setSprite(readFileSync('src/assets/icons.svg', 'utf8').replace(/<defs>[\s\S]*?<\/defs>/, '').replace(/<symbol id="/g, '<symbol id="i-').replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">').replace(/\n/g, ''));
-const ctxFor = (l: Lang): V.Ctx => ({ lang: l, t: T[l], mode: MODE, base: BASE, products: pub, now: DEMO_TODAY, collections: activeCollections, productPath, version: VERSION });
+const ctxFor = (l: Lang): V.Ctx => ({ lang: l, t: T[l], mode: MODE, realCatalogue: REAL, base: BASE, products: pub, now: REAL ? today : DEMO_TODAY, collections: activeCollections, productPath, version: VERSION });
 const emit = (p: string, html: string, l: Lang, alternates: Partial<Record<Lang, string>>, index = true, images?: string[], lastmod = DEMO_TODAY) => {
   w(`${p.replace(/^\//, '')}index.html`, html.replace(/\/js\/client\/site\.js\?v=[^"]+/g, `/js/${VERSION}/client/site.js`).replace(/\/js\/root\.js\?v=[^"]+/g, '/js/root.js'));
   if (index) urls.push({ lang: l, path: p, alternates, lastmod, images });
@@ -92,6 +93,17 @@ const emit = (p: string, html: string, l: Lang, alternates: Partial<Record<Lang,
 const all = (fn: (l: Lang) => string) => Object.fromEntries(LANG_LIST.map(l => [l, fn(l)])) as Record<Lang, string>;
 for (const l of LANG_LIST) {
   const c = ctxFor(l), t = T[l];
+  if (REAL) {
+    const i = all(x => path(x)), f = all(x => path(x, 'fabrics'));
+    emit(i[l], V.realLanding(c, i, false), l, i, false);
+    emit(f[l], V.realLanding(c, f, true), l, f, false);
+    emit(path(l, 'fabric'), V.clientShell(c, 'fabric', t('pdp.about'), 'product-app'), l, {}, false);
+    const privacy = all(x => path(x, 'legal'));
+    emit(privacy[l], V.realPrivacy(c, privacy), l, privacy, false);
+    for (const k of ['cart', 'checkout', 'account', 'search'] as const) emit(path(l, k), V.realLanding(c, {}, true), l, {}, false);
+    w(`${l}/404.html`, V.notFound(c).replace(/\/js\/client\/site\.js\?v=[^"]+/g, `/js/${VERSION}/client/site.js`));
+    continue;
+  }
   const home = all(x => path(x));
   emit(path(l), V.home(c, home), l, home);
   const allF = all(x => path(x, 'fabrics'));
@@ -134,7 +146,7 @@ for (const l of LANG_LIST) {
 }
 w('index.html', V.rootPage(ctxFor('fr')).replace(/\/js\/root\.js\?v=[^"]+/g, '/js/root.js'));
 w('404.html', V.notFound(ctxFor('fr')).replace(/\/js\/client\/site\.js\?v=[^"]+/g, `/js/${VERSION}/client/site.js`));
-w('admin/index.html', adminHtml(VERSION));
+w('admin/index.html', adminHtml(VERSION, REAL));
 // the workshop TV (private: noindex, never linked from the shop)
 w('atelier/index.html', screenHtml(VERSION));
 
@@ -143,7 +155,7 @@ w('data/offers.json', JSON.stringify(publicOffers(db.collections)));
 w('data/catalog.json', JSON.stringify({ generated: DEMO_TODAY, products: pub, paths: Object.fromEntries([...slugs].map(([k, s]) => [k, s])), fabricSeg: all(l => seg('fabric', l)) }));
 w('data/rates.json', JSON.stringify(rates));
 w('data/sandbox-seed.json', JSON.stringify(db));
-w('data/meta.json', JSON.stringify({ version: VERSION, built: new Date().toISOString(), mode: MODE, base: BASE, langs: Object.fromEntries(LANG_LIST.map(l => [l, LANGS[l].status])), planned: PLANNED,
+w('data/meta.json', JSON.stringify({ version: VERSION, built: new Date().toISOString(), mode: REAL ? 'catalogue-preview' : MODE, base: BASE, langs: Object.fromEntries(LANG_LIST.map(l => [l, LANGS[l].status])), planned: PLANNED,
   i18nKeys: Object.keys(DICTS.fr).length, pages: urls.length }));
 
 // ---------- discovery files ----------
@@ -154,14 +166,18 @@ for (const l of LANG_LIST) {
     mine.map(u => `<url><loc>${xml(BASE + u.path)}</loc><lastmod>${u.lastmod}</lastmod>${Object.entries(u.alternates).map(([k, v]) => `<xhtml:link rel="alternate" hreflang="${k}" href="${xml(BASE + v!)}"/>`).join('')}${u.alternates.fr ? `<xhtml:link rel="alternate" hreflang="x-default" href="${xml(BASE + (u.path === path(l) ? '/' : u.alternates.fr))}"/>` : ''}${(u.images || []).slice(0, 5).map(i => `<image:image><image:loc>${xml(BASE + i)}</image:loc></image:image>`).join('')}</url>`).join('\n') + '\n</urlset>\n');
 }
 w('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${LANG_LIST.map(l => `<sitemap><loc>${BASE}/sitemap-${l}.xml</loc><lastmod>${DEMO_TODAY}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`);
-w('robots.txt', MODE === 'production'
+w('robots.txt', REAL
+  ? '# Catalogue preview pages send noindex. Private areas remain excluded.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /atelier/\n'
+  : MODE === 'production'
   ? `# Search engines and AI assistants may read the public shop. Private areas are excluded.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /atelier/\nDisallow: /*/${seg('checkout', 'fr')}/\nDisallow: /*/${seg('cart', 'fr')}/\nDisallow: /*/${seg('account', 'fr')}/\n\nSitemap: ${BASE}/sitemap.xml\n`
   : `# DEMO: every page also sends "noindex". Crawling stays allowed so search engines can see that instruction.\nUser-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /atelier/\n`);
-w('llms.txt', `# ${BRAND.name}\n\n> ${BRAND.descriptor.en}. ${BRAND.tagline.en}${MODE === 'demo' ? ' (DEMONSTRATION SITE: fictional products, nothing is sold.)' : ''}\n\nOnline fabric shop selling fabric by the metre (cut to the nearest 10 cm, from 50 cm), plus haberdashery. Languages: ${LANG_LIST.join(', ')}. Prices in EUR including VAT.\n\n## Key pages\n` +
+
+if (REAL) w('llms.txt', `# ${BRAND.name}\n\nClothing-fabric catalogue in preparation. Orders are closed.\n`);
+else w('llms.txt', `# ${BRAND.name}\n\n> ${BRAND.descriptor.en}. ${BRAND.tagline.en}${MODE === 'demo' ? ' (DEMONSTRATION SITE: fictional products, nothing is sold.)' : ''}\n\nOnline fabric shop selling fabric by the metre (cut to the nearest 10 cm, from 50 cm), plus haberdashery. Languages: ${LANG_LIST.join(', ')}. Prices in EUR including VAT.\n\n## Key pages\n` +
   LANG_LIST.slice(0, 3).map(l => `- [${LANGS[l].name}](${BASE}${path(l)})`).join('\n') + `\n- [Fabric calculator](${BASE}${path('en', 'calc')})\n- [Guides](${BASE}${path('en', 'guides')})\n- [Help, delivery and returns](${BASE}${path('en', 'help')})\n`);
 const posterHash = createHash('sha256').update(V.POSTER_JS).digest('base64');
 const csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; font-src https://fonts.bunny.net; script-src 'self' 'sha256-" + posterHash + "'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
-w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: ${csp}\n${MODE === 'demo' ? '  X-Robots-Tag: noindex, nofollow\n' : ''}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/atelier/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/root.js\n  Cache-Control: public, max-age=300\n/css/*\n  Cache-Control: public, max-age=300\n/img/*\n  Cache-Control: public, max-age=86400\n/data/*\n  Cache-Control: public, max-age=300\n`);
+w('_headers', `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Content-Security-Policy: ${csp}\n${REAL || MODE === 'demo' ? '  X-Robots-Tag: noindex, nofollow\n' : ''}/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/atelier/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/js/*\n  Cache-Control: public, max-age=31536000, immutable\n/js/root.js\n  Cache-Control: public, max-age=300\n/css/*\n  Cache-Control: public, max-age=300\n/img/*\n  Cache-Control: public, max-age=86400\n/data/*\n  Cache-Control: public, max-age=300\n`);
 w('_redirects', `/admin /admin/ 301\n/atelier /atelier/ 301\n`);
 w('site.webmanifest', JSON.stringify({ name: BRAND.name, short_name: BRAND.name, start_url: '/', display: 'browser', background_color: '#F6F1E7', theme_color: '#F6F1E7', icons: [{ src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' }] }));
 if (existsSync('audit/latest.json')) { w('audit/latest.json', readFileSync('audit/latest.json')); if (existsSync('audit/history.json')) w('audit/history.json', readFileSync('audit/history.json')); }
@@ -169,4 +185,4 @@ if (existsSync('audit/latest.json')) { w('audit/latest.json', readFileSync('audi
 let files = 0, bytes = 0;
 const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); const s = statSync(p); if (s.isDirectory()) walk(p); else { files++; bytes += s.size; } } };
 walk(OUT);
-console.log(`built ${MODE} -> ${relative(ROOT, OUT) || OUT}: ${urls.length} indexable pages, ${files} files, ${(bytes / 1048576).toFixed(1)} MB, v${VERSION}, rates ${rates.date}, ${Math.round(performance.now() - t0)} ms`);
+console.log(`built ${REAL ? 'real catalogue preview' : MODE} -> ${relative(ROOT, OUT) || OUT}: ${urls.length} indexable pages, ${files} files, ${(bytes / 1048576).toFixed(1)} MB, v${VERSION}, rates ${rates.date}, ${Math.round(performance.now() - t0)} ms`);

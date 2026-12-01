@@ -9,6 +9,15 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 const exists = async (p: string) => { try { return (await stat(p)).isFile(); } catch { return false; } };
 createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://x');
+  // The static preview has no Worker bindings; these optional public features have empty state.
+  if (url.pathname === '/api/designs' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end('{"designs":[]}');
+  }
+  if (url.pathname === '/api/analytics/visit' && req.method === 'POST') {
+    res.writeHead(204);
+    return res.end();
+  }
   let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
   let file = join(dir, p);
   if (p.endsWith('/') || p.endsWith('\\')) file = join(file, 'index.html');

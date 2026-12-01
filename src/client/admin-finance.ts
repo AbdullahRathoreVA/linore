@@ -2,7 +2,7 @@
 import type { DB, Lang } from '../core/types.ts';
 import * as B from '../core/books.ts';
 import { rollsOf, totalFree, stockValue } from '../core/inventory.ts';
-import { sumDays, revenueByChannel, audience, SEGMENTS } from '../core/insights.ts';
+import { sumDays, revenueByChannel, audience, campaignLocales, SEGMENTS } from '../core/insights.ts';
 import { unitEconomics, scenario, ASSUMPTIONS, LEARNING_EVENTS_PER_WEEK } from '../core/roas.ts';
 import { LANGS, LANG_LIST, PLANNED } from '../core/i18n.ts';
 import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, csv, download, nameOf, idem, formData, bars, spark, exportBtns } from './admin-ui.ts';
@@ -13,7 +13,7 @@ const CHANNEL: Record<string, string> = { direct: 'Direct', organic: 'Search eng
 
 const monthParam = () => new URLSearchParams(location.hash.split('?')[1]).get('m') || thisMonth();
 const months = (db: DB) => [...new Set(db.journal.map(e => e.date.slice(0, 7)))].sort().reverse();
-const monthPicker = (db: DB, m: string, base: string) => `<label class="inline">Month <select onchange="location.hash='${base}?m='+this.value">${months(db).map(x => `<option${x === m ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
+const monthPicker = (db: DB, m: string, base: string) => `<label class="inline">Month <select data-route-prefix="${base}">${months(db).map(x => `<option${x === m ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`;
 const statusOf = (due: number) => due > 0 ? pill('OUTSTANDING', 'warn') : due < 0 ? pill('ADVANCE WITH SUPPLIER', 'info') : pill('BALANCE CLEARED · FULLY SETTLED', 'ok');
 
 // ---------- suppliers ----------
@@ -36,7 +36,7 @@ function supplierDetail(db: DB, role: Role, id: string): Page {
   const inv = db.purchases.filter(p => p.supplierId === s.id && p.status !== 'cancelled').sort((a, b) => b.date.localeCompare(a.date));
   const pays = db.payments.filter(p => p.supplierId === s.id).sort((a, b) => b.date.localeCompare(a.date));
   return { title: s.name, html: `<p class="big-status">${statusOf(due)} <strong>${eur(Math.abs(due))}</strong> ${due < 0 ? 'paid in advance' : due > 0 ? 'still to pay' : ''}</p>
-<div class="grid2"><section class="panel"><h2>Statement ${m ? m : '(all time)'}</h2><p><label class="inline">Period <select onchange="location.hash='#/supplier/${s.id}'+(this.value?'?m='+this.value:'')"><option value="">All time</option>${months(db).map(x => `<option${x === m ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
+<div class="grid2"><section class="panel"><h2>Statement ${m ? m : '(all time)'}</h2><p><label class="inline">Period <select data-route-prefix="#/supplier/${esc(s.id)}"><option value="">All time</option>${months(db).map(x => `<option${x === m ? ' selected' : ''}>${x}</option>`).join('')}</select></label></p>
 <p>Opening ${eur(st.opening)} + purchases ${eur(st.purchases)} − credits ${eur(st.credits)} − payments ${eur(st.payments)} = <strong>closing ${eur(st.closing)}</strong></p>
 ${table([{ h: 'Date' }, { h: 'Type' }, { h: 'Details' }, { h: 'We owe more', r: true }, { h: 'We owe less', r: true }, { h: 'Balance', r: true }], st.lines.map(l => [l.date, esc(l.kind), esc(l.memo), l.credit ? eur(l.credit) : '', l.debit ? eur(l.debit) : '', eur(l.balance)]))}
 <button class="btn ghost" data-csv>Export statement CSV</button></section>
@@ -147,10 +147,15 @@ function reports(db: DB, role: Role): Page {
   const perf = B.productPerformance(db, from, to), ch = revenueByChannel(db, from, to);
   const byCountry: Record<string, { n: number; v: number }> = {};
   for (const o of db.orders) if (o.date >= from && o.date <= to && o.status !== 'cancelled') { const c = (byCountry[o.country] ||= { n: 0, v: 0 }); c.n++; c.v += o.totalMinor - o.vatMinor; }
-  return { title: 'Reports', html: `<form class="inline-form" onsubmit="event.preventDefault();location.hash='#/reports?from='+this.from.value+'&to='+this.to.value">${field('from', 'From', from, 'date')}${field('to', 'To', to, 'date')}<button class="btn ghost">Show</button></form>
+  return { title: 'Reports', html: `<form class="inline-form" data-report-range>${field('from', 'From', from, 'date')}${field('to', 'To', to, 'date')}<button class="btn ghost">Show</button></form>
 <section class="panel"><h2>Fabrics by gross profit</h2>${table([{ h: 'Fabric' }, { h: 'Sold', r: true }, { h: 'Orders', r: true }, { h: 'Net revenue', r: true }, ...(seesCost(role) ? [{ h: 'Cost', r: true }, { h: 'Gross profit', r: true }, { h: 'Margin', r: true }] : [])],
     perf.map(p => [esc(nameOf(db, p.productId, 'fr')), qty(p.unit, p.qty), String(p.orders), eur(p.revenueNet), ...(seesCost(role) ? [eur(p.cogs), eur(p.gp), `${p.marginPct} %`] : [])]))}</section>
-<div class="grid2"><section class="panel"><h2>Sales by country</h2>${bars(Object.entries(byCountry).sort((a, b) => b[1].v - a[1].v).map(([k, v]) => [`${k} (${v.n})`, v.v]), eur)}</section><section class="panel"><h2>Sales by source</h2>${bars(Object.entries(ch).sort((a, b) => b[1].netMinor - a[1].netMinor).map(([k, v]) => [`${k} (${v.orders})`, v.netMinor]), eur)}<p class="muted">From the orders themselves: the source recorded when each customer arrived.</p></section></div>` };
+<div class="grid2"><section class="panel"><h2>Sales by country</h2>${bars(Object.entries(byCountry).sort((a, b) => b[1].v - a[1].v).map(([k, v]) => [`${k} (${v.n})`, v.v]), eur)}</section><section class="panel"><h2>Sales by source</h2>${bars(Object.entries(ch).sort((a, b) => b[1].netMinor - a[1].netMinor).map(([k, v]) => [`${k} (${v.orders})`, v.netMinor]), eur)}<p class="muted">From the orders themselves: the source recorded when each customer arrived.</p></section></div>`,
+    bind: root => root.querySelector('[data-report-range]')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const f = formData(e.currentTarget as HTMLFormElement);
+      location.hash = '#/reports?' + new URLSearchParams({ from: f.get('from'), to: f.get('to') });
+    }) };
 }
 
 // ---------- marketing ----------
@@ -158,14 +163,15 @@ function marketing(db: DB, role: Role): Page {
   const sel = new URLSearchParams(location.hash.split('?')[1]).get('c') || db.campaigns[0]?.id || '';
   const c = db.campaigns.find(x => x.id === sel);
   const aud = c ? audience(db, c, today()) : null;
+  const locales = c ? campaignLocales(db, c, today()) : [];
   const reasons = aud ? aud.excluded.reduce<Record<string, number>>((m, x) => ((m[x.reason] = (m[x.reason] || 0) + 1), m), {}) : {};
   const signups = JSON.parse(localStorage.getItem('linore.newsletter') || '[]') as { email: string; at: string }[];
   return { title: 'E-mail and social', html: `<div class="grid2"><section class="panel"><h2>E-mail campaigns</h2>${table([{ h: 'Campaign' }, { h: 'Kind' }, { h: 'Segment' }, { h: 'State' }, { h: 'Results' }], db.campaigns.map(x => [`<a href="#/marketing?c=${x.id}">${esc(x.name)}</a>`, esc(x.kind), esc(x.segment), pill(x.status, x.status === 'draft' ? 'muted' : 'ok'), x.results ? `${x.results.sent} sent · ${x.results.opens} opens · ${x.results.orders} orders` : '']))}
 <form class="form" data-camp><h3>${c ? 'Edit campaign' : 'New campaign'}</h3>${field('name', 'Name', c?.name || '')}${select('kind', 'Kind', [['newsletter', 'Newsletter (needs opt-in)'], ['similar_products', 'Similar products to past purchases (opt-in or existing-customer exception)']], c?.kind || 'newsletter')}${select('segment', 'Segment', SEGMENTS.map(s => [s, s]), c?.segment || 'all')}
-${field('sfr', 'Subject (French)', c?.subject.fr || '')}${area('bfr', 'Message (French)', c?.body.fr || '')}${field('sen', 'Subject (English)', c?.subject.en || '')}<input type="hidden" name="id" value="${esc(c?.id || '')}"><p class="actions"><button class="btn ghost" name="go" value="save">Save draft</button>${c ? '<button class="btn" name="go" value="send">Ask to send…</button>' : ''}</p></form></section>
+${LANG_LIST.map(l => `<details${l === 'fr' ? ' open' : ''}><summary>${esc(LANGS[l].name)}</summary>${field('s-' + l, L('Subject', 'Objet'), c?.subject[l] || '')}${area('b-' + l, L('Message', 'Message'), c?.body[l] || '')}</details>`).join('')}<input type="hidden" name="id" value="${esc(c?.id || '')}"><p class="actions"><button class="btn ghost" name="go" value="save">Save draft</button>${c ? '<button class="btn" name="go" value="send">Ask to send…</button>' : ''}</p></form></section>
 <section class="panel"><h2>Audience check${c ? `: ${esc(c.name)}` : ''}</h2>${aud ? `<p><strong>${aud.included.length}</strong> will receive it. <strong>${aud.excluded.length}</strong> excluded: ${Object.entries(reasons).map(([k, v]) => `${pill(k.replace(/_/g, ' '), 'muted')} ${v}`).join(' ')}</p>
 <p class="muted">Buying or creating an account is not consent. Withdrawn people are never e-mailed. The existing-customer exception only covers similar products, with an easy opt-out in every e-mail (CNIL / PECR); confirm the wording with a lawyer.</p>
-<div class="mail"><p class="muted">Preview</p><h3>${esc(c!.subject.fr || '')}</h3><p>${esc(c!.body.fr || '')}</p><p class="muted">Linoré · <u>Se désinscrire en un clic</u> · Vous recevez ce message car… (raison affichée)</p></div>` : '<p>Pick a campaign.</p>'}</section></div>
+<h3>${L('Audience by preferred language', 'Destinataires par langue préférée')}</h3>${table([{ h: L('Language','Langue') }, { h: L('Eligible','Admissibles') }, { h: L('Translation','Traduction') }], locales.filter(x => x.count).map(x => [esc(LANGS[x.lang].name), String(x.count), x.translated ? L('Ready for review','Prête à vérifier') : L('Missing, held back','Manquante, en attente')]))}<div class="mail"><p class="muted">Preview</p><h3>${esc(c!.subject.fr || '')}</h3><p>${esc(c!.body.fr || '')}</p><p class="muted">Linoré · <u>Se désinscrire en un clic</u> · Vous recevez ce message car… (raison affichée)</p></div>` : '<p>Pick a campaign.</p>'}</section></div>
 <section class="panel"><h2>Social content calendar</h2>${table([{ h: 'Date' }, { h: 'Platform' }, { h: 'Format' }, { h: 'Idea' }, { h: 'Caption draft' }, { h: 'State' }], db.content.map(x => [x.date, esc(x.platform), esc(x.format), esc(x.title), esc(x.caption), pill(x.status, x.status === 'approved' ? 'ok' : 'muted')]))}<p class="muted">Nothing is published automatically: posting stays a human action.</p></section>
 <section class="panel"><h2>Newsletter sign-ups from the shop (this browser)</h2>${table([{ h: 'E-mail' }, { h: 'When' }], signups.map(s => [esc(s.email), esc(s.at.slice(0, 16))]), 'No sign-ups yet in this browser.')}</section>`,
     bind: r => r.querySelector<HTMLFormElement>('[data-camp]')!.addEventListener('submit', e => {
@@ -173,8 +179,8 @@ ${field('sfr', 'Subject (French)', c?.subject.fr || '')}${area('bfr', 'Message (
       act(d => {
         let x = d.campaigns.find(y => y.id === f.get('id'));
         if (!x) { x = { id: B.nextId(d, 'CA'), name: f.get('name'), kind: 'newsletter', segment: 'all', subject: {}, body: {}, status: 'draft', createdAt: today() }; d.campaigns.push(x); }
-        Object.assign(x, { name: f.get('name'), kind: f.get('kind'), segment: f.get('segment'), subject: { ...x.subject, fr: f.get('sfr'), en: f.get('sen') }, body: { ...x.body, fr: f.get('bfr') } });
-        if (go === 'send') { d.approvals.push({ id: B.nextId(d, 'AP'), at: new Date().toISOString(), kind: 'campaign', title: `Send "${x.name}"`, risk: 'mass e-mail under your name', proposed: `Send to ${audience(d, x, today()).included.length} eligible people`, why: 'Requested from the campaign screen', status: 'pending', auto: false }); return 'Sending needs the owner’s approval: request added to the queue.'; }
+        Object.assign(x, { name: f.get('name'), kind: f.get('kind'), segment: f.get('segment'), subject: Object.fromEntries(LANG_LIST.map(l => [l, f.get('s-' + l)])), body: Object.fromEntries(LANG_LIST.map(l => [l, f.get('b-' + l)])) });
+        if (go === 'send') { d.approvals.push({ id: B.nextId(d, 'AP'), at: new Date().toISOString(), kind: 'campaign', title: `Send "${x.name}"`, risk: 'mass e-mail under your name', proposed: `Send to ${campaignLocales(d, x, today()).filter(a => a.translated).reduce((n, a) => n + a.count, 0)} eligible people with a prepared translation`, why: 'Requested from the campaign screen', status: 'pending', auto: false }); return 'Sending needs the owner’s approval: request added to the queue.'; }
         return 'Draft saved.';
       });
     }) };
@@ -200,23 +206,32 @@ ${events.length ? events.map(x => `<details><summary>${esc(x.at.slice(11, 19))} 
 }
 
 // ---------- analytics ----------
-function analytics(db: DB): Page {
+export function analytics(db: DB, liveOwner = false, real = false): Page {
   const q = new URLSearchParams(location.hash.split('?')[1]), dd = Number(q.get('d') || 30);
   const to = db.analytics.at(-1)?.date || today(), from = new Date(Date.parse(to) - (dd - 1) * 864e5).toISOString().slice(0, 10);
   const days = db.analytics.filter(x => x.date >= from && x.date <= to), s = sumDays(days);
-  const live = (JSON.parse(localStorage.getItem('linore.live') || '[]') as { at: string; kind: string; label: string; channel: string; team: boolean; path: string }[]);
+  const live = real ? [] : (JSON.parse(localStorage.getItem('linore.live') || '[]') as { at: string; kind: string; label: string; channel: string; team: boolean; path: string }[]);
   const team = JSON.parse(localStorage.getItem('linore.team') || 'false');
   const searches = live.filter(x => x.kind === 'search').reduce<Record<string, number>>((m, x) => ((m[x.label] = (m[x.label] || 0) + 1), m), {});
-  return { title: 'Visitors and analytics', html: `<p class="flash">SYNTHETIC DEMO DATA (consistent with the demo orders). Real numbers start only after launch, and only for visitors who accept audience measurement.</p>
+  return { title: 'Visitors and analytics', html: `<p class="flash">${real ? L('No storefront audience measurement is active during the catalogue preview.', 'La mesure d’audience de la boutique est désactivée pendant l’aperçu du catalogue.') : 'SYNTHETIC DEMO DATA (consistent with the demo orders). Real numbers start only after launch, and only for visitors who accept audience measurement.'}</p>
 <p>${[7, 30, 90, 180].map(n => `<a class="chip${n === dd ? ' on' : ''}" href="#/analytics?d=${n}">${n} days</a>`).join('')}</p>
 <section class="kpis">${kpi('Visits', num(s.sessions), `${num(s.users)} visitors · ${num(s.newUsers)} new`)}${kpi('Conversion', `${s.conversionPct} %`, `${s.orders} orders`)}${kpi('Revenue', eur(s.revenueMinor), 'paid incl. VAT')}${kpi('Searches', num(s.searches))}</section>
 <div class="grid2"><section class="panel"><h2>Funnel</h2>${bars([['Visits', s.sessions], ['Viewed a fabric', s.productViews], ['Added to basket', s.addToCart], ['Started checkout', s.checkouts], ['Ordered', s.orders]])}</section>
 <section class="panel"><h2>Where visitors came from</h2>${bars(Object.entries(s.bySource).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CHANNEL[k] || k, v] as [string, number]))}<p class="muted">Channels: social, paid (UTM medium cpc / paid_social), organic search, e-mail, AI assistants (ChatGPT, Perplexity…), referral, direct.</p></section>
 <section class="panel"><h2>Countries</h2>${bars(Object.entries(s.byCountry).sort((a, b) => b[1] - a[1]))}</section><section class="panel"><h2>Devices</h2>${bars(Object.entries(s.byDevice))}<h2>Daily visits</h2>${spark(days.map(x => x.sessions), 520, 60)}</section></div>
+<section class="panel"><h2>Visitors by city</h2><p class="muted">City data is aggregated. Counts below three are hidden.</p><div data-city-report>Sign in as owner to see measured visits by city.</div></section>
 <section class="panel"><h2>Live events from this browser</h2><label class="chk"><input type="checkbox" data-team${team ? ' checked' : ''}> This is a team device: exclude my visits from the numbers</label>
 ${table([{ h: 'When' }, { h: 'Event' }, { h: 'Page' }, { h: 'Channel' }, { h: '' }], live.slice(-30).reverse().map(x => [esc(x.at.slice(11, 19)), esc(x.kind), esc(x.path), esc(CHANNEL[x.channel] || x.channel), x.team ? pill('team', 'muted') : '']), 'Accept audience measurement in the shop to see your own visit here.')}
 <h3>Searches typed in this browser</h3>${bars(Object.entries(searches).slice(0, 10))}</section>`,
-    bind: r => r.querySelector<HTMLInputElement>('[data-team]')!.addEventListener('change', e => { localStorage.setItem('linore.team', JSON.stringify((e.target as HTMLInputElement).checked)); say('Saved.'); }) };
+    bind: r => {
+      r.querySelector<HTMLInputElement>('[data-team]')!.addEventListener('change', e => { localStorage.setItem('linore.team', JSON.stringify((e.target as HTMLInputElement).checked)); say('Saved.'); });
+      if (!liveOwner) return;
+      void fetch('/api/admin/cities', { cache: 'no-store' }).then(async res => {
+        if (!res.ok) return;
+        const { cities } = await res.json() as { cities: { country: string; city: string; visits: number }[] };
+        r.querySelector('[data-city-report]')!.innerHTML = table([{ h: 'Country' }, { h: 'City' }, { h: 'Visits', r: true }], cities.map(x => [esc(x.country), esc(x.city), num(x.visits)]), 'No city has reached the reporting threshold.');
+      }).catch(() => {});
+    } };
 }
 
 // ---------- SEO and GEO ----------
@@ -287,5 +302,5 @@ function ai(db: DB, role: Role): Page {
       });
     } };
 }
-export const financeRoutes = { suppliers, supplier: (db: DB, role: Role, id: string) => supplierDetail(db, role, id), purchases, accounts, settle, expenses, reports, marketing, meta, analytics, search, translations, ai };
+export const financeRoutes = { suppliers, supplier: (db: DB, role: Role, id: string) => supplierDetail(db, role, id), purchases, accounts, settle, expenses, reports, marketing, meta, search, translations, ai };
 void rollsOf; void totalFree;

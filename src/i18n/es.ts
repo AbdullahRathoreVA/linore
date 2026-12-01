@@ -81,7 +81,7 @@ export default {
   'co.account': 'Crear mi cuenta con estos datos (opcional)', 'co.marketing': 'Recibir novedades y consejos por e-mail (opcional, no afecta al pedido)',
   'co.terms': 'Al pedir aceptas nuestras condiciones de venta (borrador de demostración).', 'co.noShip': 'Todavía no enviamos a este país. Puedes seguir viendo la tienda.',
   'co.reserved': 'Tus cortes quedan reservados 15 minutos.', 'co.req': 'Campo obligatorio', 'co.badEmail': 'E-mail no válido', 'co.badPost': 'Código postal no válido para este país', 'co.badCity': 'Indique el nombre de la ciudad',
-  'co.ship.relay': 'Punto de recogida', 'co.ship.home': 'A domicilio', 'co.shipSim': 'Tarifas de demostración, por confirmar.', 'co.vatIncl': 'IVA incluido {vat}',
+  'co.ship.relay': 'Punto de recogida', 'co.ship.home': 'A domicilio', "co.freePolicy": "Envío gratuito en Francia desde {total} si todos los artículos tienen el precio normal.", 'co.shipSim': 'Tarifas de demostración, por confirmar.', 'co.vatIncl': 'IVA incluido {vat}',
   'done.title': '¡Gracias! Pedido simulado {n}', 'done.text': 'Sin pago real. El pedido aparece en el panel de administración de la demo.', 'done.track': 'Ver mis pedidos',
   'acc.title': 'Mi cuenta', 'acc.signin': 'Iniciar sesión', 'acc.email': 'E-mail', 'acc.link': 'Recibir un enlace de acceso', 'acc.demo': 'Demo: no se envía ningún e-mail, entras directamente.',
   'acc.orders': 'Mis pedidos', 'acc.noOrders': 'Todavía no hay pedidos.', 'acc.prefs': 'Mis preferencias', 'acc.privacy': 'Mis datos', 'acc.export': 'Descargar mis datos',

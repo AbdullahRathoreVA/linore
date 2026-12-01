@@ -1,5 +1,11 @@
 # Architecture
 
+## Real-only public catalogue
+
+The existing Worker deploys a `--catalogue=real` build with an empty legacy sandbox and a closed order endpoint. Shared product photos and release revisions come from D1, not a build-time private data file. An owner can publish released photos separately from a commercial product listing. Original group images and source metadata remain private. Apparel uploads are batched into bounded D1 chunks and use atomic publication snapshots. The local demo still covers the original checkout and accounting fixtures for regressions.
+
+Owner and staff authentication are separate. The owner's eight-hour cookie references a hashed D1 session, and a server-side rate limit protects sign-in. Staff retain scoped personal codes and the workshop board uses revocable pairings. The daily audit can still exercise the test fixtures. Its publication step builds the real-only site.
+
 ## Choice
 | Option | Cost | Why / why not |
 |---|---|---|

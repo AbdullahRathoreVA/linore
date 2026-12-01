@@ -9,22 +9,24 @@ import { LANGS, LANG_LIST } from '../core/i18n.ts';
 import { swatchSvg } from '../core/swatch.ts';
 import { MARKETS } from '../config/markets.ts';
 import { esc, eur, num, metres, qty, today, thisMonth, pill, table, kpi, field, select, area, checks, spark, csv, download, nameOf, formData, exportBtns } from './admin-ui.ts';
-import { financeRoutes } from './admin-finance.ts';
+import { analytics, financeRoutes } from './admin-finance.ts';
 import { chats } from './admin-chats.ts';
 import { offers } from './admin-offers.ts';
 import { alang, setAlang, loadValues, watch, langSwitch, tr, type ALang } from './admin-i18n.ts';
 import { workshop } from './admin-workshop.ts';
 import { team } from './admin-team.ts';
-import { STAFF_KEY, signOutStaff, staffSession } from './live.ts';
+import { designEditor, designsPage, designInventory } from './admin-designs.ts';
+import { crmPage, googleAds } from './admin-crm.ts';
+import { STAFF_KEY, api, ownerSignedIn, signOutOwner, signOutStaff, staffSession } from './live.ts';
 
 export type Role = 'owner' | 'operations' | 'staff';
 export type Page = { title: string; html: string; bind?: (root: HTMLElement) => void };
 export type Route = (db: DB, role: Role, arg: string) => Page | Promise<Page>;
 const MODS: [string, string, string][] = [
-  ['', 'Overview', 'Today'], ['products', 'Products', 'Catalogue'], ['product/new', 'Add product', 'Catalogue'], ['collections', 'Categories and collections', 'Catalogue'], ['offers', 'Offers', 'Catalogue'], ['inventory', 'Inventory', 'Catalogue'],
-  ['workshop', 'Workshop (live)', 'Sales'], ['orders', 'Orders', 'Sales'], ['customers', 'Customers (CRM)', 'Sales'], ['chats', 'AI chats', 'Sales'],
+  ['', 'Overview', 'Today'], ['products', 'Products', 'Catalogue'], ['product/new', 'Add product', 'Catalogue'], ['designs', 'Fabric designs', 'Catalogue'], ['collections', 'Categories and collections', 'Catalogue'], ['offers', 'Offers', 'Catalogue'], ['inventory', 'Inventory', 'Catalogue'],
+  ['workshop', 'Workshop (live)', 'Sales'], ['orders', 'Orders', 'Sales'], ['crm', 'Leads and quotes', 'CRM'], ['customers', 'Store customers', 'CRM'], ['marketing', 'E-mail campaigns', 'CRM'], ['chats', 'AI chats', 'Sales'],
   ['suppliers', 'Suppliers', 'Money'], ['purchases', 'Purchases', 'Money'], ['accounts', 'Monthly accounts', 'Money'], ['settle', 'Settlements and month close', 'Money'], ['expenses', 'Expenses', 'Money'], ['reports', 'Reports', 'Money'],
-  ['website', 'Website', 'Digital'], ['marketing', 'E-mail and social', 'Digital'], ['meta', 'Meta Ads', 'Digital'], ['analytics', 'Visitors and analytics', 'Digital'], ['search', 'SEO and GEO', 'Digital'], ['translations', 'Translations', 'Digital'],
+  ['website', 'Website', 'Digital'], ['meta', 'Meta Ads', 'Digital'], ['google-ads', 'Google Ads', 'Digital'], ['analytics', 'Visitors and analytics', 'Digital'], ['search', 'SEO and GEO', 'Digital'], ['translations', 'Translations', 'Digital'],
   ['ai', 'AI and approvals', 'System'], ['team', 'Team and TV screen', 'System'], ['settings', 'Settings', 'System'], ['security', 'Security and audit log', 'System'],
 ];
 const ACCESS: Record<Role, string[]> = {
@@ -34,14 +36,15 @@ const ACCESS: Record<Role, string[]> = {
 };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Owner · IT and digital', operations: 'Operations · stock, suppliers, accounts', staff: 'Staff · orders and stock' };
 // a session is either the demo (role picked by hand, code 2026) or a real staff member signed in with their own code
-type Session = { role: Role; name: string; at: number; live?: boolean };
-const ALIAS: Record<string, string> = { product: 'products', order: 'orders', customer: 'customers', supplier: 'suppliers' };
+type Session = { role: Role; name: string; at: number; live?: boolean; owner?: boolean };
+const ALIAS: Record<string, string> = { design: 'designs', product: 'products', order: 'orders', customer: 'customers', supplier: 'suppliers' };
 const can = (role: Role, mod: string) => ACCESS[role].includes(mod === 'product/new' ? mod : ALIAS[mod] || mod);
 export const seesCost = (role: Role) => role !== 'staff';
 const app = document.getElementById('admin')!;
+const realCatalogue = document.documentElement.dataset.catalogue === 'real';
 let flash = '', flashUntil = 0;
 export const say = (msg: string, ok = true) => { flash = `<p class="flash ${ok ? 'ok' : 'bad'}" role="status">${esc(msg)}</p>`; flashUntil = Date.now() + 1500; };
-const session = () => { try { const s = JSON.parse(sessionStorage.getItem('linore.admin') || 'null') as Session | null; if (s?.live && !staffSession()) return null; return s && Date.now() - s.at < 30 * 60_000 ? s : null; } catch { return null; } };
+const session = () => { try { const s = JSON.parse(sessionStorage.getItem('linore.admin') || 'null') as Session | null; if (realCatalogue && !s?.live) return null; if (s?.live && !s.owner && !staffSession()) return null; return s && (s.owner || Date.now() - s.at < 30 * 60_000) ? s : null; } catch { return null; } };
 export async function act(fn: (db: DB) => void | string, ok = 'Saved.') {
   try { const r = await tx(db => fn(db)); say(typeof r === 'string' ? r : ok); }
   catch (e) { say(`${(e as Error).message}`, false); }
@@ -51,64 +54,88 @@ export async function act(fn: (db: DB) => void | string, ok = 'Saved.') {
 // ---------- routes ----------
 const routes: Record<string, Route> = {
   '': overview, products: productList, 'product/new': (db, role) => productEdit(db, role, ''), product: productEdit, collections, inventory, orders, order: orderDetail, customers, customer: customerDetail,
-  chats: db => chats(db), offers: (db, _r, rest) => offers(db, rest), website, settings, security, ...financeRoutes, workshop: () => workshop(), team: () => team(),
+  offers: (db, _r, rest) => offers(db, rest), website, settings, security, ...financeRoutes,
 };
 // FR | EN: the choice is kept in this browser; French by default on a French browser
 function bindLang() {
-  document.title = tr('Linoré · Back office (demo)');
+  document.title = tr('Lisiavelle · Back office (demo)');
   app.querySelectorAll<HTMLButtonElement>('[data-alang]').forEach(b => b.addEventListener('click', async () => { setAlang(b.dataset.alang as ALang); await loadValues(); render(); }));
 }
+let renderId = 0;
 async function render() {
-  const s = session();
+  const id = ++renderId, s = session();
   if (!s) return login();
+  if (s.owner && !await ownerSignedIn()) {
+    if (id === renderId) { sessionStorage.removeItem('linore.admin'); login(); }
+    return;
+  }
   s.at = Date.now(); sessionStorage.setItem('linore.admin', JSON.stringify(s));
   const db = await loadDb();
-  if (s.live && !location.hash.replace(/^#\/?/, '')) history.replaceState(null, '', '#/workshop');
+  if (s.live && !s.owner && !location.hash.replace(/^#\/?/, '')) history.replaceState(null, '', '#/workshop');
   const hash = location.hash.replace(/^#\/?/, ''), [mod, ...rest] = hash.split('/');
   const key = routes[hash] ? hash : mod;
   const allowed = can(s.role, key || '');
   const page: Page = !allowed ? { title: 'Not available for this role', html: `<p>This area belongs to another role. ${pill(ROLE_LABEL[s.role], 'muted')}</p>` }
+    : key === 'chats' ? await chats(db, !!s.owner, realCatalogue)
+    : key === 'team' ? team(!!s.owner, realCatalogue)
+    : key === 'workshop' ? workshop(!!s.live)
+    : key === 'crm' ? await crmPage(!!s.owner)
+    : key === 'google-ads' ? googleAds()
+    : key === 'analytics' ? analytics(db, !!s.owner, realCatalogue)
+    : key === 'inventory' ? await inventory(db, s.role, rest.join('/'), !!s.owner)
+    : key === 'designs' ? (s.owner ? await designsPage() : { title: 'Fabric designs', html: '<p>Sign in with your private owner code to manage shared fabric drafts.</p><button class="btn ghost" type="button" data-account-signin>Go to sign-in</button>' })
+    : s.owner && (key === 'product/new' && !location.hash.includes('?') || key === 'design') ? await designEditor(key === 'design' ? rest[0] || '' : '').catch(() => ({ title: 'Fabric designs', html: '<p>The fabric draft could not be opened.</p>' }))
     : await (routes[key] || overview)(db, s.role, rest.join('/'));
+  if (id !== renderId) return;
   const groups = [...new Set(MODS.map(m => m[2]))];
   app.className = 'admin';
-  app.innerHTML = `<aside class="side"><a class="brand" href="#/"><b>Linoré</b><span>Back office</span></a><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="side-nav">Menu</button><nav id="side-nav">${groups.map(g => {
+  app.innerHTML = `<aside class="side"><a class="brand" href="#/"><b>Lisiavelle</b><span>Back office</span></a><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="side-nav">Menu</button><nav id="side-nav">${groups.map(g => {
     const items = MODS.filter(m => m[2] === g && can(s.role, m[0]));
     return items.length ? `<p>${g}</p><ul>${items.map(([id, label]) => `<li><a href="#/${id}"${key === id || (id && key.startsWith(id.split('/')[0]) && id !== 'product/new' && key !== 'product/new') ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`).join('')}</ul>` : '';
   }).join('')}</nav></aside>
-<div class="main"><header class="top"><div><span class="demo">DEMO DATA · synthetic business · nothing is real</span></div><div class="who">${langSwitch()}${s.live ? `<span class="me">You are: <b>${esc(s.name)}</b> · ${esc(ROLE_LABEL[s.role])}</span>` : `<label>View as <select data-role>${(Object.keys(ROLE_LABEL) as Role[]).map(r => `<option value="${r}"${r === s.role ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>`}<a href="/" target="_blank" rel="noopener">Shop ↗</a><button type="button" data-logout>Sign out</button></div></header>
+<div class="main"><header class="top"><div><span class="demo">${realCatalogue ? 'Catalogue preview · orders closed' : 'DEMO DATA · synthetic business · nothing is real'}</span></div><div class="who">${langSwitch()}${s.live ? `<span class="me">You are: <b>${esc(s.name)}</b> · ${esc(ROLE_LABEL[s.role])}</span>` : `<label>View as <select data-role>${(Object.keys(ROLE_LABEL) as Role[]).map(r => `<option value="${r}"${r === s.role ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select></label>`}<a href="/" target="_blank" rel="noopener">Shop ↗</a><button type="button" data-logout>Sign out</button></div></header>
 <main><h1>${esc(page.title)}</h1>${flash}${page.html}</main></div>`;
   if (Date.now() > flashUntil) flash = '';
   bindLang();
   const side = app.querySelector<HTMLElement>('.side')!, tog = side.querySelector<HTMLButtonElement>('.nav-toggle')!;
   tog.addEventListener('click', () => { const open = side.classList.toggle('open'); tog.setAttribute('aria-expanded', String(open)); });
   side.querySelector('nav')!.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) { side.classList.remove('open'); tog.setAttribute('aria-expanded', 'false'); } });
-  app.querySelector('[data-logout]')!.addEventListener('click', async () => { await tx(d => B.audit(d, s.name, 'admin.signout', s.role, '', s.role)); sessionStorage.removeItem('linore.admin'); if (s.live) await signOutStaff(); render(); });
+  app.querySelector('[data-logout]')!.addEventListener('click', async () => { await tx(d => B.audit(d, s.name, 'admin.signout', s.role, '', s.role)); sessionStorage.removeItem('linore.admin'); if (s.owner) { try { await signOutOwner(); } catch { sessionStorage.setItem('linore.admin', JSON.stringify(s)); say('The server could not sign you out.', false); } } else if (s.live) await signOutStaff(); render(); });
   app.querySelector<HTMLSelectElement>('[data-role]')?.addEventListener('change', async e => { const role = (e.target as HTMLSelectElement).value as Role; await tx(d => B.audit(d, s.name, 'admin.role_view', role, 'demo role switch', s.role)); sessionStorage.setItem('linore.admin', JSON.stringify({ ...s, role })); render(); });
-  page.bind?.(app.querySelector('main')!);
+  app.querySelector('[data-account-signin]')?.addEventListener('click', () => { sessionStorage.removeItem('linore.admin'); render(); });
+  const main = app.querySelector('main')!;
+  main.addEventListener('change', e => { const s = (e.target as HTMLElement).closest<HTMLSelectElement>('select[data-route-prefix]'); if (s) location.hash = s.dataset.routePrefix + (s.value ? '?m=' + encodeURIComponent(s.value) : ''); });
+  page.bind?.(main);
 }
 function login() {
   app.className = 'admin login';
-  // one box: a staff member types their own 6-digit code (their name comes with it); the demo code 2026 opens the demo
-  app.innerHTML = `${langSwitch()}<form class="login-card" data-login><h1>Linoré back office</h1>
-${field('pin', 'Your personal code', '', 'password', 'inputmode="numeric" autocomplete="off" maxlength="6" required')}
+  app.innerHTML = `${langSwitch()}<form class="login-card" data-login><h1>Lisiavelle back office</h1>
+${field('pin', 'Your personal code', '', 'password', 'autocomplete="current-password" maxlength="256" required')}
 <button class="btn">Sign in</button><p class="err" data-err role="alert"></p>
-<details class="demo-mode"><summary>Demonstration: code 2026</summary><p class="demo">Demo: sign-in happens in your browser and every figure is synthetic. In production: server-side sessions, hashed passwords or passkeys, rate limiting.</p>
-${select('role', 'Role', (Object.keys(ROLE_LABEL) as Role[]).map(r => [r, ROLE_LABEL[r]]), 'owner')}${field('name', 'Your name', 'Abdullah')}</details></form>`;
+${realCatalogue ? '' : `<details class="demo-mode"><summary>Demonstration: code 2026</summary><p class="demo">Demo: sign-in happens in your browser and every figure is synthetic. In production: server-side sessions, hashed passwords or passkeys, rate limiting.</p>
+${select('role', 'Role', (Object.keys(ROLE_LABEL) as Role[]).map(r => [r, ROLE_LABEL[r]]), 'owner')}${field('name', 'Your name', 'Abdullah')}</details>`}</form>`;
   bindLang();
   const err = (m: string) => { app.querySelector('[data-err]')!.textContent = m; };
   app.querySelector<HTMLFormElement>('[data-login]')!.addEventListener('submit', async e => {
     e.preventDefault();
-    const f = formData(e.target as HTMLFormElement), pin = f.get('pin').replace(/\s/g, '');
+    const form = e.target as HTMLFormElement, f = formData(form), code = f.get('pin').trim(), pin = code.replace(/\s/g, '');
+    const submit = form.querySelector('button')!;
     const fails = Number(sessionStorage.getItem('linore.fails') || 0);
     if (fails >= 5) { err('Too many attempts: wait a minute (demo rate limit).'); setTimeout(() => sessionStorage.removeItem('linore.fails'), 60_000); return; }
-    if (pin === '2026') {
+    if (!realCatalogue && pin === '2026') {
       const role = f.get('role') as Role;
       sessionStorage.setItem('linore.admin', JSON.stringify({ role, name: f.get('name') || role, at: Date.now() }));
       await tx(d => B.audit(d, f.get('name') || role, 'admin.signin', role, '', role));
       return render();
     }
-    if (!/^\d{6}$/.test(pin)) { sessionStorage.setItem('linore.fails', String(fails + 1)); return err('Wrong PIN.'); }
+    submit.disabled = true;
     try {
+      if (!/^\d{6}$/.test(pin)) {
+        await api('/api/admin/session', { method: 'POST', body: { pin: code } }, true);
+        await signOutStaff();
+        sessionStorage.setItem('linore.admin', JSON.stringify({ role: 'owner', name: 'Owner', at: Date.now(), live: true, owner: true }));
+        return render();
+      }
       const r = await fetch('/api/staff/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin }) });
       const j = await r.json().catch(() => ({})) as { token?: string; name?: string; role?: string; expires?: string };
       if (r.status === 429) return err('Too many tries: wait 15 minutes.');
@@ -119,7 +146,10 @@ ${select('role', 'Role', (Object.keys(ROLE_LABEL) as Role[]).map(r => [r, ROLE_L
       await tx(d => B.audit(d, j.name || role, 'admin.signin', role, 'personal code', role));
       location.hash = '#/workshop';
       render();
-    } catch { err('No connection to the server.'); }
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      err(status === 429 ? 'Too many tries: wait 15 minutes.' : status === 401 ? 'Wrong PIN.' : 'No connection to the server.');
+    } finally { submit.disabled = false; }
   });
 }
 
@@ -137,7 +167,7 @@ function overview(db: DB, role: Role): Page {
   const lastClosed = openMonths.sort().at(-1) || 'none';
   return { title: 'Overview', html: `<section class="kpis">${kpi('Orders today', String(todayO.length), eur(sum(todayO)) + ' excl. VAT', '#/orders')}${kpi('Orders this week', String(weekO.length), eur(sum(weekO)))}${kpi('Net sales this month', eur(rep.netSales), `${num(rep.metresSold, 1)} m sold · ${rep.unitsSold} pieces`, '#/accounts')}
 ${seesCost(role) ? kpi('Gross profit this month', eur(rep.grossProfit), `${num(rep.grossMarginPct, 1)} % margin`, '#/accounts') : ''}${kpi('Average order (paid, incl. VAT)', eur(rep.aovMinor), `${rep.orders} orders · ${rep.newCustomers} new customers`)}${seesCost(role) ? kpi('Owed to suppliers', eur(owed), `${bal.filter(b => b.due > 0).length} suppliers outstanding`, '#/suppliers') : ''}</section>
-<section class="panel"><h2>Net sales, last 30 days</h2>${spark(rev, 600, 70)}<p class="muted">Synthetic history from 1 June 2026, plus any order you place in the demo shop.</p></section>
+<section class="panel"><h2>Net sales, last 30 days</h2>${spark(rev, 600, 70)}<p class="muted">${realCatalogue ? 'Waiting for verified orders.' : 'Synthetic history from 1 June 2026, plus any order you place in the demo shop.'}</p></section>
 <section class="grid2"><div class="panel"><h2>Needs attention</h2><ul class="alerts">
 <li>${pill(String(low.length), low.length ? 'warn' : 'ok')} colourways under ${metres(db.settings.lowStockCm)} <a href="#/inventory">Inventory</a></li>
 <li>${pill(String(pending), pending ? 'warn' : 'ok')} approvals waiting <a href="#/ai">Approvals</a></li>
@@ -153,7 +183,7 @@ function productList(db: DB, role: Role): Page {
   const rows = db.products.map(p => {
     const free = p.variants.reduce((s, v) => s + totalFree(rollsOf(db.rolls, p.id, v.id)), 0);
     const marginPct = p.costMinor ? Math.round((1 - p.costMinor / (p.priceMinor / (1 + db.settings.vatBp / 10000))) * 100) : 0;
-    return [`<img src="/img/sw/${p.variants[0]?.id}.svg" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">`, `<a href="#/product/${p.id}">${esc(p.name.fr || p.id)}</a><br><small>${p.designNo ? `<b>Design ${esc(p.designNo)}</b> · ` : ''}${esc(p.variants.map(v => v.colourNo ? `${v.sku} (${v.colourNo})` : v.sku).join(' · '))}</small>`,
+    return [p.variants[0] ? `<img src="${variantImage(p, p.variants[0])}" alt="" width="40" height="40" loading="lazy">` : '', `<a href="#/product/${p.id}">${esc(p.name.fr || p.id)}</a><br><small>${p.designNo ? `<b>Design ${esc(p.designNo)}</b> · ` : ''}${esc(p.variants.map(v => v.colourNo ? `${v.sku} (${v.colourNo})` : v.sku).join(' · '))}</small>`,
       esc(p.material), `${eur(p.priceMinor)}${p.unit === 'm' ? '/m' : ''}`, seesCost(role) ? `${eur(p.costMinor)} <small>${num(marginPct, 1)} %</small>` : '·', qty(p.unit, free),
       p.status === 'archived' ? pill('Finished', 'bad') : p.comingBack ? pill('Back soon', 'warn') : p.status === 'published' ? pill('Published', 'ok') : pill('Draft', 'muted'), LANG_LIST.map(l => p.reviewed.includes(l) ? pill(l, 'ok') : p.name[l] ? pill(l, 'warn') : pill(l, 'bad')).join(' '),
       p.status === 'archived' ? `<button type="button" class="btn ghost sm" data-avail="sale" data-id="${p.id}">Back on sale</button>`
@@ -266,18 +296,30 @@ ${table([{ h: 'Name' }, { h: 'Id' }, { h: 'State' }, { h: 'Dates' }, { h: '' }, 
 }
 
 // ---------- inventory ----------
-function inventory(db: DB, role: Role, arg: string): Page {
+function variantImage(p: ProductPrivate, v: ProductPrivate['variants'][number]) {
+  return v.sku.startsWith('LN-NEW-')
+    ? 'data:image/svg+xml,' + encodeURIComponent(swatchSvg({ id: v.id, pattern: p.pattern, type: p.type, hex: v.hex, hex2: v.hex2, scaleCm: p.scaleCm, sheen: p.sheen, opacity: p.opacity }, 56))
+    : '/img/sw/' + encodeURIComponent(v.id) + '.svg';
+}
+function inventoryFabric(p: ProductPrivate, v: ProductPrivate['variants'][number] | undefined) {
+  const image = v && variantImage(p, v);
+  return `<div class="inventory-fabric">${image ? `<img src="${image}" width="44" height="44" alt="" loading="lazy">` : ''}<div><a href="#/inventory/${esc(p.id)}">${esc(p.name.fr || p.id)}</a>${v ? `<br><small>${esc(v.colour)}</small>` : ''}</div></div>`;
+}
+async function inventory(db: DB, role: Role, arg: string, liveOwner = false): Promise<Page> {
   const low = B.lowStock(db), perPiece = (pid: string) => db.products.find(p => p.id === pid)?.unit === 'piece';
   const value = stockValue(db.rolls, r => perPiece(r.productId));
   const focus = arg ? db.products.find(p => p.id === arg) : null;
   const rows = (focus ? db.rolls.filter(r => r.productId === focus.id) : db.rolls.filter(r => r.status === 'quarantine' || (r.remainingCm > 0 && r.status !== 'returned'))).slice(0, focus ? 200 : 120).map(r => {
     const p = db.products.find(x => x.id === r.productId)!, v = p.variants.find(x => x.id === r.variantId);
-    return [esc(r.id), `<a href="#/inventory/${p.id}">${esc(p.name.fr)}</a><br><small>${esc(v?.colour || '')} · lot ${esc(r.dyeLot)}</small>`, qty(p.unit, r.initialCm), qty(p.unit, r.remainingCm), r.reservedCm ? qty(p.unit, r.reservedCm) : '', seesCost(role) ? eur(Math.round(r.costPerM)) + (p.unit === 'm' ? '/m' : '') : '·', esc(r.receivedAt),
+    return [esc(r.id), `${inventoryFabric(p, v)}<small class="inventory-lot">Lot ${esc(r.dyeLot)}</small>`, qty(p.unit, r.initialCm), qty(p.unit, r.remainingCm), r.reservedCm ? qty(p.unit, r.reservedCm) : '', seesCost(role) ? eur(Math.round(r.costPerM)) + (p.unit === 'm' ? '/m' : '') : '·', esc(r.receivedAt),
       r.status === 'available' ? pill('available', 'ok') : r.status === 'remnant' ? pill('remnant', 'info') : r.status === 'quarantine' ? pill('to inspect', 'warn') : pill(r.status, 'muted'),
       role === 'staff' ? '' : r.status === 'quarantine' ? `<button class="link" data-ok="${r.id}">Resaleable</button> <button class="link" data-bad="${r.id}">Write off</button>` : r.remainingCm > 0 && r.status !== 'returned' ? `<button class="link" data-wo="${r.id}">Damage…</button> <button class="link" data-count="${r.id}">Count…</button>` : ''];
   });
+  const shared = liveOwner && !arg ? await designInventory() : '';
   return { title: focus ? `Inventory · ${focus.name.fr}` : 'Inventory', html: `<section class="kpis">${kpi('Stock value at cost', seesCost(role) ? eur(value) : '·', 'matches the ledger account 37')}${kpi('Fabric in stock', metres(db.rolls.filter(r => !perPiece(r.productId) && (r.status === 'available' || r.status === 'remnant')).reduce((s, r) => s + r.remainingCm - r.reservedCm, 0)), `${db.rolls.filter(r => r.remainingCm > 0 && r.status !== 'returned').length} rolls and pieces`)}${kpi('Low colourways', String(low.length), `under ${metres(db.settings.lowStockCm)}`)}${kpi('To inspect', String(db.rolls.filter(r => r.status === 'quarantine').length), 'returned pieces')}</section>
-<section class="panel"><h2>Low stock</h2>${table([{ h: 'Fabric' }, { h: 'Colour' }, { h: 'Available', r: true }, { h: 'Longest single piece', r: true }], low.map(l => [`<a href="#/inventory/${l.productId}">${esc(nameOf(db, l.productId, 'fr'))}</a>`, esc(l.variantId.split('-').pop()), qty(l.unit, l.free), qty(l.unit, l.max)]), 'Nothing is low.')}</section>
+${shared}
+${focus && role !== 'staff' ? `<p class="actions"><a class="btn ghost" href="#/product/${esc(focus.id)}">Edit product</a></p>` : ''}
+<section class="panel"><h2>Low stock</h2>${table([{ h: 'Fabric' }, { h: 'Colour' }, { h: 'Available', r: true }, { h: 'Longest single piece', r: true }], low.map(l => [inventoryFabric(db.products.find(p => p.id === l.productId)!, db.products.find(p => p.id === l.productId)?.variants.find(v => v.id === l.variantId)), esc(l.variantId.split('-').pop()), qty(l.unit, l.free), qty(l.unit, l.max)]), 'Nothing is low.')}</section>
 <section class="panel"><h2>${focus ? 'All rolls and pieces' : 'Rolls and pieces in stock'}</h2><p class="muted">Stock is kept roll by roll, because two 1 m remnants never make one 2 m cut. Returned pieces wait in quarantine until someone inspects them.</p>
 ${table([{ h: 'Roll' }, { h: 'Fabric' }, { h: 'Received', r: true }, { h: 'Left', r: true }, { h: 'Reserved', r: true }, { h: 'Cost', r: true }, { h: 'Date' }, { h: 'State' }, { h: '' }], rows)}</section>`,
     bind: r => r.addEventListener('click', e => {
@@ -362,13 +404,13 @@ function settings(db: DB): Page {
   return { title: 'Settings', html: `<form class="panel form" data-settings><h2>Stock and costing</h2>${select('costing', 'Costing method (from now on)', [['roll', 'Actual roll cost, best-fit cutting (recommended for fabric)'], ['fifo', 'FIFO: cut the oldest roll first, at its own cost'], ['wac', 'Weighted average cost']], s.costing)}
 <p class="muted">Past sales keep the cost recorded when they happened; changing the method never rewrites history. Ask your accountant before changing it mid-year.</p>
 <div class="cols">${field('lowStockCm', 'Low-stock alert below (cm)', s.lowStockCm, 'number')}${field('remnantCm', 'A roll end becomes a remnant below (cm)', s.remnantCm, 'number')}${field('vatBp', 'Default VAT on purchases (basis points, 2000 = 20 %)', s.vatBp, 'number')}${field('feePct', 'Card fee (basis points)', s.feePct, 'number')}${field('feeFixedMinor', 'Card fee per payment (cents)', s.feeFixedMinor, 'number')}${field('shipCostMinor', 'Average shipping label cost (cents)', s.shipCostMinor, 'number')}</div>
-<h2>Checkout policy</h2><label class="chk"><input type="checkbox" name="accountRequired"${s.accountRequired ? ' checked' : ''}> Require an account to order</label><p class="muted">Off by default. The EDPB's Recommendations 2/2025 (consultation draft, December 2025) favour a guest option; do not switch this on without a documented legal basis.</p>
+<h2>Checkout policy</h2>${field('freeShippingMinor', 'France free shipping threshold (cents, 0 disables)', s.freeShippingMinor ?? 8000, 'number', 'min="0" max="1000000" step="1"')}<label class="chk"><input type="checkbox" name="accountRequired"${s.accountRequired ? ' checked' : ''}> Require an account to order</label><p class="muted">Off by default. The EDPB's Recommendations 2/2025 (consultation draft, December 2025) favour a guest option; do not switch this on without a documented legal basis.</p>
 <p><button class="btn">Save settings</button></p></form>
 <section class="panel"><h2>Markets</h2>${table([{ h: 'Country' }, { h: 'Delivery' }, { h: 'VAT applied' }, { h: 'Note' }], MARKETS.map(m => [esc(m.name.en), m.active ? pill('Simulated', 'info') : pill('Not yet', 'muted'), `${m.vatBp / 100} %`, esc(m.note || '')]))}<p class="muted">Every country can browse the shop; only delivery is limited. Rates and VAT treatment are assumptions until confirmed with the accountant (EU OSS, UK VAT, Swiss import VAT).</p></section>
-<section class="panel"><h2>Roles</h2>${table([{ h: 'Area' }, { h: 'Owner' }, { h: 'Operations' }, { h: 'Staff' }], MODS.map(([id, label]) => [esc(label), ...(['owner', 'operations', 'staff'] as Role[]).map(r => (can(r, id) ? '✓' : ''))]))}</section>
+<section class="panel"><h2>Roles</h2><p><a class="btn ghost" href="#/team">Manage staff codes and TV screens</a></p>${table([{ h: 'Area' }, { h: 'Owner' }, { h: 'Operations' }, { h: 'Staff' }], MODS.map(([id, label]) => [esc(label), ...(['owner', 'operations', 'staff'] as Role[]).map(r => (can(r, id) ? '✓' : ''))]))}</section>
 <section class="panel"><h2>Demo data</h2><p>Everything here lives in this browser only. Reset to the original synthetic business at any time.</p><button class="btn ghost" data-reset>Reset demo data</button></section>`,
     bind: r => {
-      r.querySelector<HTMLFormElement>('[data-settings]')!.addEventListener('submit', e => { e.preventDefault(); const f = formData(e.target as HTMLFormElement); act(d => { const before = d.settings.costing; Object.assign(d.settings, { costing: f.get('costing'), lowStockCm: f.num('lowStockCm'), remnantCm: f.num('remnantCm'), vatBp: f.num('vatBp'), feePct: f.num('feePct'), feeFixedMinor: f.num('feeFixedMinor'), shipCostMinor: f.num('shipCostMinor'), accountRequired: !!f.get('accountRequired') }); B.audit(d, 'admin', 'settings.updated', 'settings', `costing ${before} -> ${d.settings.costing}`, 'owner'); }, 'Settings saved.'); });
+      r.querySelector<HTMLFormElement>('[data-settings]')!.addEventListener('submit', e => { e.preventDefault(); const f = formData(e.target as HTMLFormElement); act(d => { const before = d.settings.costing; Object.assign(d.settings, { costing: f.get('costing'), lowStockCm: f.num('lowStockCm'), remnantCm: f.num('remnantCm'), vatBp: f.num('vatBp'), feePct: f.num('feePct'), feeFixedMinor: f.num('feeFixedMinor'), shipCostMinor: f.num('shipCostMinor'), freeShippingMinor: f.num('freeShippingMinor'), accountRequired: !!f.get('accountRequired') }); B.audit(d, 'admin', 'settings.updated', 'settings', `costing ${before} -> ${d.settings.costing}`, 'owner'); }, 'Settings saved.'); });
       r.querySelector('[data-reset]')!.addEventListener('click', async () => { if (confirm('Reset all demo data in this browser?')) { await resetSandbox(); say('Demo data reset.'); render(); } });
     } };
 }
@@ -388,5 +430,8 @@ window.addEventListener('hashchange', () => render());
 void import('./admin-label.ts').then(m => m.watchOrders(id => { location.hash = `#/order/${id}`; }));
 document.documentElement.lang = alang();
 watch(document.body);
-void loadValues().finally(() => render());
+localStorage.removeItem('linore.ownerKey');
+void Promise.all([loadValues(), !session() && ownerSignedIn().then(owner => {
+  if (owner) sessionStorage.setItem('linore.admin', JSON.stringify({ role: 'owner', name: 'Owner', at: Date.now(), live: true, owner: true }));
+})]).finally(() => render());
 void maxPiece;
