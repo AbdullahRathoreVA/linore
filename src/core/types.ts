@@ -90,6 +90,7 @@ export interface Collection {
 }
 
 export interface Settings {
+  freeShippingMinor?: number;
   costing: Costing; vatBp: number; lowStockCm: number; remnantCm: number; accountRequired: boolean; baseCurrency: 'EUR';
   feePct: number; feeFixedMinor: number; packagingMinor: number; shipCostMinor: number; newDays?: number;
 }

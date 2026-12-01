@@ -1,32 +1,44 @@
-// Mirror this private repository into the public one (github.com/AbdullahRathoreVA/linore): the committed
-// source, without internal notes, business documents or the daily-audit job. Runs from .githooks/pre-push,
-// so every push of the private repository refreshes the public one too. Manual run: node scripts/sync-public.mjs
+// Mirrors a committed private revision to the matching public branch. Business notes and private media stay outside the mirror.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, existsSync, rmSync, cpSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { mkdirSync, existsSync, rmSync, cpSync, readdirSync, mkdtempSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
 
-const PUBLIC = 'https://github.com/AbdullahRathoreVA/linore.git';
-const WORK = 'D:/.tmp/linore-public', SNAP = 'D:/.tmp/linore-snapshot';
-const EXCLUDE = [/^CLAUDE\.md$/, /^PROJECT_STATE\.md$/, /^README\.md$/, /^docs\/(BUSINESS|PRESENTATION|LAUNCH)\.md$/, /^scripts\/public\//, /^\.githooks\//, /^\.github\/workflows\/daily-audit\.yml$/];
-const git = (args, cwd = '.') => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 30 }).trim();
+const repository = 'https://github.com/AbdullahRathoreVA/linore.git';
+const temp = resolve('D:/.tmp');
+const mirror = join(temp, 'linore-public');
+const publicRef = process.argv[2] || 'refs/heads/main';
+const commit = process.argv[3] || 'HEAD';
+const exclude = [/^(?:CLAUDE|PROJECT_STATE|README)\.md$/, /^docs\/(?:AI_HANDOVER|BUSINESS|PRESENTATION|LAUNCH|PROJECT_STATUS)\.md$/, /^(?:scripts\/public|\.githooks)\//, /^\.github\/workflows\/daily-audit\.yml$/];
+const git = (args, cwd = '.') => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024 }).trim();
 
-// 1. the committed tree of HEAD (never uncommitted edits)
-rmSync(SNAP, { recursive: true, force: true }); mkdirSync(SNAP, { recursive: true });
-execFileSync('tar', ['-x', '-f', '-', '-C', SNAP], { input: execFileSync('git', ['archive', '--format=tar', 'HEAD'], { maxBuffer: 1 << 30 }) });
-const files = git(['ls-tree', '-r', '--name-only', 'HEAD']).split('\n').filter(f => f && !EXCLUDE.some(r => r.test(f)));
-
-// 2. a clean checkout of the public repository
-if (!existsSync(join(WORK, '.git'))) { rmSync(WORK, { recursive: true, force: true }); mkdirSync(dirname(WORK), { recursive: true }); execFileSync('git', ['clone', PUBLIC, WORK], { stdio: 'inherit' }); }
-try { git(['fetch', 'origin'], WORK); git(['reset', '--hard', 'origin/main'], WORK); } catch { /* new, empty repository */ }
-for (const f of readdirSync(WORK)) if (f !== '.git') rmSync(join(WORK, f), { recursive: true, force: true });
-
-// 3. copy, add the public README, commit with the private commit's message, push
-for (const f of files) { mkdirSync(dirname(join(WORK, f)), { recursive: true }); cpSync(join(SNAP, f), join(WORK, f)); }
-cpSync(join(SNAP, 'scripts/public/README.md'), join(WORK, 'README.md'));
-git(['add', '-A'], WORK);
-if (!git(['status', '--porcelain'], WORK)) { console.log('public repository already up to date'); process.exit(0); }
-const who = ['-c', `user.name=${git(['config', 'user.name'])}`, '-c', `user.email=${git(['config', 'user.email'])}`];
-git([...who, 'commit', '-q', '-m', git(['log', '-1', '--format=%s'])], WORK);
-execFileSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: WORK, stdio: 'inherit' });
-rmSync(SNAP, { recursive: true, force: true });
-console.log('public repository updated');
+if (!/^refs\/heads\/[a-zA-Z0-9][a-zA-Z0-9/_.-]*$/.test(publicRef)) throw Error('Invalid public branch');
+git(['check-ref-format', publicRef]);
+const revision = git(['rev-parse', '--verify', commit + '^{commit}']);
+mkdirSync(temp, { recursive: true });
+const snapshot = mkdtempSync(join(temp, 'linore-mirror-'));
+const safeRemove = (base, path) => {
+  if (dirname(resolve(path)) !== resolve(base)) throw Error('Refusing to remove a path outside the mirror workspace');
+  rmSync(path, { recursive: true, force: true });
+};
+try {
+  const archive = execFileSync('git', ['archive', '--format=tar', revision], { maxBuffer: 128 * 1024 * 1024 });
+  execFileSync('tar', ['-x', '-f', '-', '-C', snapshot], { input: archive });
+  const files = git(['ls-tree', '-r', '--name-only', revision]).split('\n').filter(f => f && !exclude.some(pattern => pattern.test(f)));
+  if (!existsSync(join(mirror, '.git'))) execFileSync('git', ['clone', repository, mirror], { stdio: 'inherit' });
+  if (git(['remote', 'get-url', 'origin'], mirror).replace(/\.git$/, '') !== repository.replace(/\.git$/, '')) throw Error('Unexpected public mirror remote');
+  git(['fetch', 'origin'], mirror);
+  const branch = 'refs/remotes/origin/' + publicRef.slice('refs/heads/'.length);
+  const base = git(['branch', '-r', '--list', branch.slice('refs/remotes/'.length)], mirror) ? branch : 'origin/main';
+  git(['checkout', '--detach', base], mirror);
+  if (git(['status', '--porcelain'], mirror)) throw Error('Public mirror checkout has local changes');
+  for (const item of readdirSync(mirror)) if (item !== '.git') safeRemove(mirror, join(mirror, item));
+  for (const file of files) { mkdirSync(dirname(join(mirror, file)), { recursive: true }); cpSync(join(snapshot, file), join(mirror, file)); }
+  cpSync(join(snapshot, 'scripts/public/README.md'), join(mirror, 'README.md'));
+  git(['add', '-A'], mirror);
+  if (git(['status', '--porcelain'], mirror)) {
+    const who = ['-c', 'user.name=' + git(['config', 'user.name']), '-c', 'user.email=' + git(['config', 'user.email'])];
+    git([...who, 'commit', '-q', '-m', git(['log', '-1', '--format=%s', revision])], mirror);
+  }
+  execFileSync('git', ['push', '-q', 'origin', 'HEAD:' + publicRef], { cwd: mirror, stdio: 'inherit' });
+  console.log('Public mirror updated on ' + publicRef.slice('refs/heads/'.length));
+} finally { safeRemove(temp, snapshot); }

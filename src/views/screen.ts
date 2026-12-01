@@ -4,7 +4,7 @@ import { horizontal, DARK } from '../core/logo.ts';
 
 export function screenHtml(version: string): string {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Linoré · Écran atelier</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<title>Lisiavelle · Écran atelier</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.bunny.net" crossorigin><link rel="stylesheet" href="https://fonts.bunny.net/css?family=figtree:400,600,700,800|cormorant-garamond:600&display=swap">
 <link rel="stylesheet" href="/css/screen.css"></head><body>
 <header class="top"><div class="brand" id="brand">${horizontal(DARK)}</div><div class="ttl"><span id="title">Écran atelier</span><span class="status" id="status"></span></div>

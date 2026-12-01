@@ -246,8 +246,8 @@ export interface CheckoutInput {
   attribution: Order['attribution']; date: string; at?: string;
 }
 /** Server-side pricing and stock check. Never trust prices sent by a browser. */
-export function priceLines(db: DB, lines: CartLine[], day = new Date().toISOString().slice(0, 10)): { lines: (OrderLine & { error?: string; max: number })[]; subtotalMinor: number; ok: boolean } {
-  let ok = true, subtotal = 0;
+export function priceLines(db: DB, lines: CartLine[], day = new Date().toISOString().slice(0, 10)): { lines: (OrderLine & { error?: string; max: number })[]; subtotalMinor: number; ok: boolean; discounted: boolean } {
+  let ok = true, subtotal = 0, discounted = false;
   const out = lines.map(l => {
     const p = db.products.find(x => x.id === l.productId && x.status === 'published');
     const v = p?.variants.find(x => x.id === l.variantId);
@@ -257,13 +257,18 @@ export function priceLines(db: DB, lines: CartLine[], day = new Date().toISOStri
     const max = split ? totalFree(rolls) : maxPiece(rolls);
     const chk = checkQty(p, l.qty, max);
     const off = offerFor(p, db.collections, day), unit = off ? offerPrice(p.priceMinor, off.pct) : p.priceMinor;
+    if (unit < p.priceMinor || (p.compareAtMinor || 0) > unit) discounted = true;
     const totalMinor = lineTotal(unit, p.unit, l.qty);
     const line = { productId: p.id, variantId: v.id, sku: v.sku, name: p.name.fr || p.id, unit: p.unit, qty: l.qty, unitPriceMinor: unit, totalMinor, cogsMinor: 0, picks: [], split, max } as OrderLine & { error?: string; max: number };
-    if (!chk.ok) { ok = false; line.error = chk.code === 'max' && !split && totalFree(rolls) >= l.qty ? 'no_continuous' : chk.code; }
+    if (p.comingBack) { ok = false; line.error = 'unavailable'; }
+    else if (!chk.ok) { ok = false; line.error = chk.code === 'max' && !split && totalFree(rolls) >= l.qty ? 'no_continuous' : chk.code; }
     subtotal += totalMinor;
     return line;
   });
-  return { lines: out, subtotalMinor: subtotal, ok };
+  return { lines: out, subtotalMinor: subtotal, ok, discounted };
+}
+export function shippingFor(country: string, standardFee: number, threshold: number, priced: Pick<ReturnType<typeof priceLines>, 'ok' | 'subtotalMinor' | 'discounted'>) {
+  return country === 'FR' && priced.ok && threshold > 0 && priced.subtotalMinor >= threshold && !priced.discounted ? 0 : standardFee;
 }
 export function placeOrder(db: DB, c: CheckoutInput, by = 'storefront'): Order {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) fail('bad_email');
@@ -284,7 +289,7 @@ export function placeOrder(db: DB, c: CheckoutInput, by = 'storefront'): Order {
     const { error, max, ...clean } = l as OrderLine & { error?: string; max: number };
     lines.push({ ...clean, picks: a.picks, cogsMinor: costOf(db.rolls, a.picks, p.unit === 'piece') });
   }
-  const subtotal = priced.subtotalMinor, discount = Math.min(c.discountMinor || 0, subtotal), ship = c.shippingMinor;
+  const subtotal = priced.subtotalMinor, discount = Math.min(c.discountMinor || 0, subtotal), ship = c.discountMinor ? c.shippingMinor : shippingFor(c.country, c.shippingMinor, db.settings.freeShippingMinor ?? 0, priced);
   const total = subtotal - discount + ship, bp = c.vatBp;
   const salesNet = subtotal - vatOfGross(subtotal, bp), discNet = discount - vatOfGross(discount, bp), shipNet = ship - vatOfGross(ship, bp);
   const vat = total + discNet - salesNet - shipNet;

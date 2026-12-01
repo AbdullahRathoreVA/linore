@@ -16,7 +16,7 @@ import { PROJECTS } from '../core/calculator.ts';
 
 export type Tf = (k: string, v?: Record<string, string | number>) => string;
 export interface Ctx {
-  lang: Lang; t: Tf; mode: 'demo' | 'production'; base: string; products: ProductPublic[]; now: string;
+  lang: Lang; t: Tf; mode: 'demo' | 'production'; realCatalogue?: boolean; base: string; products: ProductPublic[]; now: string;
   collections: { id: string; name: Partial<Record<Lang, string>>; nav: boolean }[]; productPath: (p: ProductPublic, l: Lang) => string; version: string;
 }
 export interface PageMeta { title: string; desc: string; path: string; alternates: Partial<Record<Lang, string>>; xdefault?: string; jsonld?: unknown[]; noindex?: boolean; page: string; og?: string; extraHead?: string }
@@ -60,7 +60,7 @@ function head(m: PageMeta, c: Ctx): string {
   const robots = c.mode === 'demo' || m.noindex ? '<meta name="robots" content="noindex, nofollow">' : '<meta name="robots" content="index, follow, max-image-preview:large">';
   const fonts = `https://fonts.bunny.net/css?family=cormorant-garamond:500,500i,600|figtree:400,500,600${l === 'ar' ? '|noto-naskh-arabic:400,600' : ''}&display=swap`;
   const ld = (m.jsonld || []).map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
-  return `<!doctype html><html lang="${l}" dir="${LANGS[l].dir}" data-page="${m.page}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  return `<!doctype html><html lang="${l}" dir="${LANGS[l].dir}" data-page="${m.page}"${c.realCatalogue ? ' data-catalogue="real"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(m.title)}</title><meta name="description" content="${esc(m.desc)}">${robots}<link rel="canonical" href="${abs(m.path)}">${alts}${m.xdefault ? `<link rel="alternate" hreflang="x-default" href="${abs(m.xdefault)}">` : ''}
 <meta property="og:type" content="${m.page === 'product' ? 'product' : 'website'}"><meta property="og:site_name" content="${BRAND.name}"><meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.desc)}"><meta property="og:url" content="${abs(m.path)}"><meta property="og:locale" content="${LANGS[l].og}"><meta property="og:image" content="${abs(m.og || '/brand/og-default.png')}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F6F1E7"><link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="/brand/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
@@ -102,6 +102,7 @@ function ticker(c: Ctx): string {
 }
 function header(m: PageMeta, c: Ctx): string {
   const l = c.lang, t = c.t;
+  if (c.realCatalogue) return `<a class="skip" href="#main">${esc(t('skip'))}</a><header class="site-header real-header"><div class="wrap"><a class="logo" href="${path(l)}" aria-label="${BRAND.name}">${horizontal(LIGHT)}</a><a href="${path(l,'fabrics')}">${esc(t('nav.fabrics'))}</a><nav aria-label="${esc(t('lang'))}">${LANG_LIST.map(x => `<a href="${m.alternates[x] || path(x)}" hreflang="${x}" lang="${x}" data-setlang="${x}"${x === l ? ' aria-current="page"' : ''}>${x.toUpperCase()}</a>`).join('')}</nav></div></header>`;
   const promos = c.collections.filter(x => x.nav && x.id !== 'nouveautes' && x.id !== 'maison');
   return `<a class="skip" href="#main">${esc(t('skip'))}</a>
 ${ticker(c)}
@@ -130,11 +131,12 @@ ${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidde
 <div class="drawer-prefs"><p class="mega-h">${esc(t('lang'))}</p><div class="chips">${LANG_LIST.map(x => `<a href="${m.alternates[x] || path(x)}" hreflang="${x}" lang="${x}" data-setlang="${x}"${x === c.lang ? ' aria-current="true"' : ''}>${LANGS[x].name}</a>`).join('')}</div><p class="mega-h">${esc(t('currency'))}</p><div class="chips"><button type="button" data-setcur="EUR">EUR €</button><button type="button" data-setcur="USD">USD $</button></div><p><a href="${path(l, 'account')}">${esc(t('account'))}</a> · <a href="${path(l, 'wishlist')}">${esc(t('wishlist'))}</a></p></div>
 <p class="mega-h">${esc(t('nav.materials'))}</p><ul role="list">${matsOf(c).map(x => `<li><a href="${path(l, 'fabrics', MAT_SLUG[x][l])}">${esc(t(`mat.${x}`))}</a></li>`).join('')}</ul>
 <p class="mega-h">${esc(t('nav.projects'))}</p><ul role="list">${usesOf(c).map(u => `<li><a href="${path(l, 'projects', USE_SLUG[u][l])}">${esc(t(`use.${u}`))}</a></li>`).join('')}</ul>
-<p class="mega-h">Linoré</p><ul role="list"><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidden'}><a href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}<li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li><li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li><li><a href="${path(l, 'help')}">${esc(t('foot.help'))}</a></li></ul>
+<p class="mega-h">${esc(BRAND.name)}</p><ul role="list"><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li>${promos.map(p => `<li data-promo="${p.id}"${shownOn(p, buildDay) ? '' : ' hidden'}><a href="${path(l, 'collections', p.id)}">${esc(pick(p.name, l))}</a></li>`).join('')}<li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li><li><a href="${path(l, 'guides')}">${esc(t('nav.guides'))}</a></li><li><a href="${path(l, 'help')}">${esc(t('foot.help'))}</a></li></ul>
 </div></div>`;
 }
 function footer(c: Ctx): string {
   const l = c.lang, t = c.t;
+  if (c.realCatalogue) return `<footer class="site-footer real-footer"><div class="wrap"><p>${esc(BRAND.name)} · ${esc(pick(BRAND.tagline,l))}</p><a href="${path(l,'legal')}">${esc(t('foot.privacy'))}</a></div></footer>`;
   return `<footer class="site-footer"><div class="wrap foot">
 <div class="foot-brand">${horizontal({ ink: '#F6F1E7', petal: '#9DB4CF', heart: '#C9A45C' })}<p>${esc(t('foot.tagline'))}</p><p class="tagline">${esc(pick(BRAND.tagline, l))}</p></div>
 <div><p class="foot-h">${esc(t('foot.shop'))}</p><ul role="list"><li><a href="${path(l, 'fabrics')}">${esc(t('nav.all'))}</a></li><li><a href="${path(l, 'collections', 'nouveautes')}">${esc(t('nav.new'))}</a></li><li><a href="${path(l, 'fabrics', MAT_SLUG.notions[l])}">${esc(t('nav.notions'))}</a></li><li><a href="${path(l, 'studio')}">${esc(t('nav.studio'))}</a></li><li><a href="${path(l, 'calc')}">${esc(t('nav.calc'))}</a></li></ul></div>
@@ -148,7 +150,8 @@ function footer(c: Ctx): string {
 // browser opens the one that is on today. Same look as client/poster.ts (kept for an event the build missed).
 function posters(c: Ctx): string {
   const l = c.lang, t = c.t, today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10);
-  const y = Number(today.slice(0, 4)), evs = [...eventsOf(y), ...eventsOf(y + 1)].filter(e => e.to >= today && e.from <= soon);
+  const y = Number(today.slice(0, 4)), recent = new Date(Date.parse(today) - 45 * 864e5).toISOString().slice(0, 10);
+  const evs = [...eventsOf(y - 1), ...eventsOf(y), ...eventsOf(y + 1)].filter(e => e.to >= recent && e.from <= soon);
   const ps = c.products.filter(p => p.status === 'published' && p.material !== 'notions');
   const sale = ps.filter(p => p.compareAtMinor && p.compareAtMinor > p.priceMinor);
   const pct = Math.max(0, ...sale.map(p => Math.round((1 - p.priceMinor / p.compareAtMinor!) * 100)));
@@ -187,7 +190,7 @@ const NO_POSTER = ['cart', 'checkout', 'account'];
 // The script's hash is allowed in the Content-Security-Policy.
 export const POSTER_JS = "(function(){try{var q=location.search,f=(q.match(/[?&]event=([a-z]+)/)||[])[1],t=new Date(),d=(q.match(/[?&]day=(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),w=document.querySelectorAll('.ev-wrap'),e=null;for(var i=0;i<w.length;i++){var x=w[i];if(f?x.getAttribute('data-ev')===f:d>=x.getAttribute('data-from')&&d<=x.getAttribute('data-to')){e=x;break}}if(!e)return;document.documentElement.className+=' ev-'+e.getAttribute('data-ev');if(document.cookie.indexOf('linore_noev=1')>-1)return;var n=performance.getEntriesByType?performance.getEntriesByType('navigation')[0]:null,r=document.referrer,inside=!!r&&r.indexOf(location.origin+'/')===0;if(!f&&inside&&!(n&&n.type==='reload'))return;e.hidden=false;e.className+=' on';}catch(err){}})();";
 export function page(m: PageMeta, c: Ctx, body: string): string {
-  const ev = NO_POSTER.includes(m.page || '') ? '' : posters(c);
+  const ev = c.realCatalogue || NO_POSTER.includes(m.page || '') ? '' : posters(c);
   return `${head(m, c)}<body>${SPRITE}${header(m, c)}<main id="main" tabindex="-1">${body}</main>${footer(c)}${ev}${ev ? `<script>${POSTER_JS}</script>` : ''}</body></html>`;
 }
 const crumbs = (items: [string, string?][], c: Ctx) =>
@@ -196,6 +199,26 @@ export const crumbLd = (items: [string, string][], c: Ctx) => ({ '@context': 'ht
 export const orgLd = (c: Ctx) => ({ '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': `${c.base}/#org`, name: BRAND.name, url: `${c.base}/`, logo: `${c.base}/brand/logo-horizontal.png`,
   description: pick(BRAND.descriptor, c.lang), slogan: pick(BRAND.tagline, c.lang), email: BRAND.email, knowsLanguage: LANG_LIST,
   ...(c.mode === 'demo' ? { disambiguatingDescription: 'Demonstration website with fictional products' } : {}) });
+
+// ---------- real catalogue preview ----------
+const realText = {
+  fr: ['Tissus d’habillement au mètre', 'Notre première collection se prépare.', 'Choisissez le tissu. À vous de créer.', 'Le catalogue ouvrira après vérification des références et des stocks.', 'Les commandes ne sont pas encore ouvertes.', 'Nous ne proposons aucun formulaire de commande ou d’inscription pendant la préparation du catalogue. Le site mémorise votre choix de langue sur votre appareil. Le service d’hébergement traite les informations techniques nécessaires à l’affichage des pages.'],
+  en: ['Clothing fabrics by the metre', 'Our first collection is taking shape.', 'Choose the fabric. Yours to make.', 'The catalogue will open after the fabric details and stock are verified.', 'Ordering opens later.', 'There are no order or sign-up forms while the catalogue is in preparation. The site saves your language choice on your device. The hosting service processes technical information needed to deliver the pages.'],
+  es: ['Telas de moda por metros', 'Estamos preparando la primera colección.', 'Elige tu tela. Te toca crear.', 'El catálogo abrirá después de comprobar las referencias y las existencias.', 'Los pedidos abrirán más adelante.', 'Durante la preparación del catálogo no hay formularios de pedido ni de registro. El sitio guarda tu idioma en el dispositivo. El servicio de alojamiento procesa los datos técnicos para mostrar las páginas.'],
+  de: ['Bekleidungsstoffe als Meterware', 'Unsere erste Kollektion entsteht.', 'Wähle deinen Stoff. Gestalte dein eigenes Stück.', 'Der Katalog öffnet nach Prüfung der Stoffdetails und Bestände.', 'Bestellungen sind zu einem späteren Zeitpunkt möglich.', 'Während der Katalog vorbereitet wird, sind Bestell- und Anmeldeformulare geschlossen. Die Spracheinstellung wird auf deinem Gerät gespeichert. Der Hostingdienst verarbeitet die technischen Daten für die Seitenauslieferung.'],
+  it: ['Tessuti per abbigliamento al metro', 'La nostra prima collezione prende forma.', 'Scegli il tessuto. Sta a te creare.', 'Il catalogo aprirà dopo la verifica dei dati dei tessuti e delle disponibilità.', 'Gli ordini apriranno più avanti.', 'Durante la preparazione del catalogo non sono disponibili moduli d’ordine o iscrizione. Il sito salva la lingua sul dispositivo. Il servizio di hosting elabora i dati tecnici per mostrare le pagine.'],
+  ar: ['أقمشة للملابس بالمتر', 'نعمل على إعداد مجموعتنا الأولى.', 'اختر قماشك وأبدع بلمستك.', 'سنفتح الكتالوج بعد التحقق من مواصفات الأقمشة والمخزون.', 'الطلبات ستفتح لاحقًا.', 'لا توجد نماذج طلب أو تسجيل أثناء إعداد الكتالوج. يحفظ الموقع اللغة على جهازك. تعالج خدمة الاستضافة المعلومات التقنية اللازمة لعرض الصفحات.'],
+};
+export function realLanding(c: Ctx, alternates: PageMeta['alternates'], list: boolean) {
+  const [title, intro, line, empty, closed] = realText[c.lang], href = path(c.lang,'fabrics');
+  const body = list ? `<section class="wrap section real-list"><h1>${esc(title)}</h1><div data-design-release><p>${esc(empty)}</p></div><p class="note">${esc(closed)}</p></section>` :
+    `<section class="hero wrap real-hero"><div class="hero-copy"><p class="kicker">${esc(title)}</p><h1>${esc(intro)}</h1><p class="lead">${esc(line)}</p><p><a class="btn btn-primary" href="${href}">${esc(c.t('hero.cta'))}</a></p></div><div class="real-weave" aria-hidden="true"><span></span><span></span><span></span></div></section><section class="wrap" data-design-release></section>`;
+  return page({ title: BRAND.name + ' · ' + title, desc: intro + ' ' + line, path: list ? href : path(c.lang), alternates, noindex: true, page: list ? 'real-catalogue' : 'real-home' }, c, body);
+}
+export function realPrivacy(c: Ctx, alternates: PageMeta['alternates']) {
+  const title = c.t('foot.privacy');
+  return page({ title: title + ' · ' + BRAND.name, desc: realText[c.lang][5], path: path(c.lang, 'legal'), alternates, noindex: true, page: 'real-privacy' }, c, `<section class="wrap section"><h1>${esc(title)}</h1><p class="lead">${esc(realText[c.lang][5])}</p></section>`);
+}
 
 // ---------- home ----------
 // Hero: a real piece of fabric hanging from a brass rail, in WebGL (see client/drape.ts). Until the 3D is
@@ -433,9 +456,9 @@ export function legalPage(c: Ctx): string {
 export function rootPage(c: Ctx): string {
   const alternates = Object.fromEntries(LANG_LIST.map(l => [l, path(l)]));
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${BRAND.name} · ${LANG_LIST.map(l => pick(BRAND.descriptor, l)).slice(0, 3).join(' · ')}</title>
-<meta name="description" content="${esc(pick(BRAND.descriptor, 'fr'))}. ${esc(pick(BRAND.descriptor, 'en'))}.">${c.mode === 'demo' ? '<meta name="robots" content="noindex, nofollow">' : ''}<link rel="canonical" href="${c.base}/">
+<meta name="description" content="${esc(pick(BRAND.descriptor, 'fr'))}. ${esc(pick(BRAND.descriptor, 'en'))}.">${c.realCatalogue || c.mode === 'demo' ? '<meta name="robots" content="noindex, nofollow">' : ''}<link rel="canonical" href="${c.base}/">
 ${Object.entries(alternates).map(([l, p]) => `<link rel="alternate" hreflang="${l}" href="${c.base}${p}">`).join('')}<link rel="alternate" hreflang="x-default" href="${c.base}/"><link rel="icon" href="/brand/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/css/site.css?v=${c.version}"><script src="/js/root.js?v=${c.version}"></script></head>
-<body class="root"><main class="root-main"><div class="root-logo">${horizontal(LIGHT)}</div><h1 class="sr">${esc(pick(BRAND.descriptor, 'fr'))}</h1><ul class="root-langs" role="list">${LANG_LIST.map(l => `<li><a href="${path(l)}" hreflang="${l}" lang="${l}" data-setlang="${l}"><strong>${LANGS[l].name}</strong><span>${esc(pick(BRAND.descriptor, l))}</span></a></li>`).join('')}</ul>${c.mode === 'demo' ? `<p class="note">Démo · Demo</p>` : ''}</main></body></html>`;
+<body class="root"><main class="root-main"><div class="root-logo">${horizontal(LIGHT)}</div><h1 class="sr">${esc(pick(BRAND.descriptor, 'fr'))}</h1><ul class="root-langs" role="list">${LANG_LIST.map(l => `<li><a href="${path(l)}" hreflang="${l}" lang="${l}" data-setlang="${l}"><strong>${LANGS[l].name}</strong><span>${esc(pick(BRAND.descriptor, l))}</span></a></li>`).join('')}</ul>${!c.realCatalogue && c.mode === 'demo' ? `<p class="note">Démo · Demo</p>` : ''}</main></body></html>`;
 }
 export function notFound(c: Ctx): string {
   const t = c.t;

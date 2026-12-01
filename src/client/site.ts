@@ -6,7 +6,8 @@ import { eventOn } from '../config/events.ts';
 // ---------- seasonal card: the first thing a visitor sees on the first page of a visit ----------
 const qs = new URLSearchParams(location.search);
 const localDay = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
-const evNow = qs.get('event') || eventOn(qs.get('day') || localDay())?.id || null;
+const real = document.documentElement.dataset.catalogue === 'real';
+const evNow = real ? null : qs.get('event') || eventOn(qs.get('day') || localDay())?.id || null;
 // "opening the site": a reload, a new tab, a typed address or a link from outside; not a click inside the site
 const navType = (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
 const entry = !(document.referrer.startsWith(`${location.origin}/`) && navType !== 'reload') && !document.cookie.includes('linore_noev=1');
@@ -165,7 +166,7 @@ async function consentBanner(force = false) {
     const m = k === 'accept' ? true : k === 'reject' ? false : $<HTMLInputElement>('[data-k=marketing]', el)!.checked;
     consent.set({ v: 1, analytics: a, marketing: m, at: new Date().toISOString() });
     el.remove(); document.body.classList.remove('cc-open'); document.dispatchEvent(new Event('linore:consent'));
-    if (a) track('page_view', {}, document.title);
+    if (a) recordVisit();
   });
   document.body.append(el); document.body.classList.add('cc-open');
 }
@@ -183,7 +184,7 @@ function newsletter() {
   }));
 }
 // ---------- start ----------
-header(); counts(); suggest(); newsletter(); suggestLanguage(); applyCurrency(); consentBanner();
+header(); counts(); if (!real) { suggest(); newsletter(); suggestLanguage(); applyCurrency(); consentBanner(); }
 // motion: ticker everywhere, 3D fabric on the home page, tilting cards, seasonal poster once per visit
 import('./motion.ts').then(m => { m.ticker(); m.tilt(); const h = $('[data-drape-hero]'); if (h) { const go3d = () => void m.hero(h); if ('requestIdleCallback' in window) requestIdleCallback(go3d, { timeout: 1500 }); else setTimeout(go3d, 300); } });
 // countdown card (Trendify style): after the big card and the privacy question, on every page, until closed
@@ -212,10 +213,22 @@ if (fest && !document.cookie.includes('linore_noev=1')) {
   const run = () => import('./festive.ts').then(m => m.festive(fest));
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2000 }); else setTimeout(run, 800);
 }
-void import('./offers.ts').then(m => { void m.applyOffers(); void m.applyAvailability(); }).catch(() => {});
-if (consent.get().analytics) track('page_view', {}, document.title);
+if (!real) void import('./offers.ts').then(m => { void m.applyOffers(); void m.applyAvailability(); }).catch(() => {});
+function recordVisit() {
+  track('page_view', {}, document.title);
+  if (LS.get('team', false) || sessionStorage.getItem('linore.city-counted')) return;
+  sessionStorage.setItem('linore.city-counted', '1');
+  void fetch('/api/analytics/visit', { method: 'POST', keepalive: true }).catch(() => {});
+}
+if (!real && consent.get().analytics) recordVisit();
 $('[data-concierge]')?.addEventListener('click', async () => (await import('./concierge-ui.js' as string)).open());
-if ($('[data-filters]')) import('./listing.js' as string).then(m => m.init());
+const release = $('[data-design-release]');
+if (release) void import('./design-store.ts').then(m => m.showPublishedDesigns(release, true));
+const filterPanel = $('[data-filters]');
+if (filterPanel) {
+  void import('./listing.js' as string).then(m => m.init());
+  if (!location.search && !document.querySelector('[data-collection]')) void import('./design-store.ts').then(m => m.showPublishedDesigns(filterPanel));
+}
 if (page === 'product' || page === 'product-notion') import('./pdp.js' as string).then(m => m.init());
 if (['cart', 'checkout', 'account', 'wishlist', 'search'].includes(page)) import('./pages.js' as string).then(m => m.init(page));
 if (page === 'product-app') import('./pages.js' as string).then(m => m.init('product'));

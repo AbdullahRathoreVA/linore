@@ -8,6 +8,7 @@ import { json, same, type Env, type Ctx, type D1 } from './chat.ts';
 import { shipBy } from '../core/dispatch.ts';
 import { MARKETS } from '../config/markets.ts';
 import { refOf } from '../data/refs.ts';
+import { ownerAuthorized } from './owner.ts';
 import fr from '../i18n/fr.ts';
 import en from '../i18n/en.ts';
 
@@ -103,14 +104,13 @@ async function insert(db: D1, o: NonNullable<ReturnType<typeof workshopOrder>>, 
   await run(db, `INSERT INTO ${ORDERS} (id, number, created_at, updated_at, status, ship_by, method, country, city, postcode, who, lines, demo, ip) VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
     crypto.randomUUID(), o.number, t, t, shipBy(new Date(t)).by.toISOString(), o.method, o.country, o.city, o.postcode, o.who, JSON.stringify(o.lines), ip);
 }
-const orders = async (db: D1, days: number) => (await all<Record<string, unknown> & { lines: string }>(db, `SELECT id, number, created_at, updated_at, status, ship_by, method, country, city, postcode, who, lines, demo, shipped_at, done_by FROM ${ORDERS} WHERE status != 'shipped' OR shipped_at > ? ORDER BY created_at LIMIT 400`, ago(days * 864e5)))
+const orders = async (db: D1, days: number, real = false) => (await all<Record<string, unknown> & { lines: string }>(db, `SELECT id, number, created_at, updated_at, status, ship_by, method, country, city, postcode, who, lines, demo, shipped_at, done_by FROM ${ORDERS} WHERE (status != 'shipped' OR shipped_at > ?) AND (? = 0 OR demo = 0) ORDER BY created_at LIMIT 400`, ago(days * 864e5), real ? 1 : 0))
   .map(r => ({ ...r, lines: JSON.parse(r.lines) }));
 
 // ---------- who is asking ----------
 async function whoIs(req: Request, env: Env, db: D1): Promise<Who | null> {
+  if (await ownerAuthorized(req, env)) return { kind: 'owner' };
   const t = bearer(req);
-  if (!t) return null;
-  if (env.ADMIN_TOKEN && await same(t, env.ADMIN_TOKEN)) return { kind: 'owner' };
   if (t.length < 20) return null;
   const h = await sha(t);
   const [st] = await all<{ id: string; name: string; role: string }>(db, `SELECT s.id, s.name, s.role FROM ${SESSIONS} x JOIN ${STAFF} s ON s.id = x.staff_id WHERE x.token_hash = ? AND x.expires_at > ? AND s.revoked_at IS NULL`, h, now());
@@ -142,10 +142,11 @@ export async function workshop(req: Request, env: Env, ctx: Ctx, url: URL): Prom
   const db = env.DB;
   if (!db) return json({ error: 'no database' }, 503);
   await schema(db);
-  const path = url.pathname, m = req.method;
+  const path = url.pathname, m = req.method, real = env.REAL_CATALOGUE === '1';
   try {
     // the shop sends each order right after checkout
     if (path === '/api/orders' && m === 'POST') {
+      if (real) return json({ error: 'ordering is closed' }, 503);
       const o = workshopOrder(await body(req) as In, await variants(env, req.url));
       if (!o) return json({ error: 'nothing to prepare' }, 400);
       const ip = await ipKey(req, env);
@@ -196,12 +197,12 @@ export async function workshop(req: Request, env: Env, ctx: Ctx, url: URL): Prom
     // the TV reads (it never changes anything)
     if (path === '/api/screen/orders' && m === 'GET') {
       if (!who || who.kind !== 'screen') return json({ error: 'unauthorized' }, 401);
-      return json({ now: now(), orders: await orders(db, 1.5) });
+      return json({ now: now(), orders: await orders(db, 1.5, real) });
     }
     // staff and owner read the orders and move them along: new → cutting → ready → shipped
     if (path === '/api/staff/orders' && m === 'GET') {
       if (!who || who.kind === 'screen') return json({ error: 'unauthorized' }, 401);
-      return json({ now: now(), me: who.kind === 'staff' ? { name: who.name, role: who.role } : { name: 'owner', role: 'owner' }, orders: await orders(db, 7) });
+      return json({ now: now(), me: who.kind === 'staff' ? { name: who.name, role: who.role } : { name: 'owner', role: 'owner' }, orders: await orders(db, 7, real) });
     }
     const move = /^\/api\/staff\/orders\/([\w-]{10,60})$/.exec(path);
     if (move && m === 'POST') {
@@ -226,6 +227,7 @@ export async function workshop(req: Request, env: Env, ctx: Ctx, url: URL): Prom
         return json({ ok: true, id: s.id });
       }
       if (path === '/api/admin/screens/test' && m === 'POST') {
+        if (real) return json({ error: 'test orders are disabled' }, 409);
         const vs = [...(await variants(env, req.url)).values()];
         if (!vs.length) return json({ error: 'empty catalogue' }, 500);
         const pick = () => vs[crypto.getRandomValues(new Uint32Array(1))[0] % vs.length];

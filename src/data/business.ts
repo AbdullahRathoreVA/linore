@@ -26,7 +26,7 @@ const QTY: Record<string, number[]> = { dress: [220, 250, 270, 300], top: [120, 
 
 export function seedDb(catalog: ProductPrivate[]): DB {
   const r = prng(20261129);
-  const db = emptyDb({ feePct: 150, feeFixedMinor: 25, shipCostMinor: 520, costing: 'roll' });
+  const db = emptyDb({ feePct: 150, feeFixedMinor: 25, shipCostMinor: 520, freeShippingMinor: 8000, costing: 'roll' });
   db.products = structuredClone(catalog);
   db.suppliers = [
     ['S1', 'Démo · Fournisseur Cotons', '30 jours fin de mois'], ['S2', 'Démo · Fournisseur Lins et Soies', '30 jours'], ['S3', 'Démo · Fournisseur Ameublement et Soirée', '45 jours'],

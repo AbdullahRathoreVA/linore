@@ -1,6 +1,7 @@
 // Customer relationships and visitor analytics from real records only. No guessed identities:
 // an anonymous visitor stays anonymous; a customer exists because they placed an order or signed up.
-import type { DB, Customer, Campaign, AnalyticsDay } from './types.ts';
+import type { DB, Customer, Campaign, AnalyticsDay, Lang } from './types.ts';
+import { COUNTRY_LANGS, DEFAULT_LANG, LANG_LIST } from './i18n.ts';
 import { vatOfGross } from './money.ts';
 
 export function customerStats(db: DB) {
@@ -49,6 +50,16 @@ export function audience(db: DB, campaign: Campaign, today: string) {
     if (e.ok) included.push(c); else excluded.push({ c, reason: e.reason });
   }
   return { included, excluded };
+}
+export const marketingLocale = (preferred: string | undefined, country: string): Lang =>
+  preferred && LANG_LIST.includes(preferred as Lang) ? preferred as Lang : COUNTRY_LANGS[country.toUpperCase()]?.[0] || DEFAULT_LANG;
+export function campaignLocales(db: DB, campaign: Campaign, today: string) {
+  const { included } = audience(db, campaign, today);
+  return LANG_LIST.map(lang => ({
+    lang,
+    count: included.filter(customer => marketingLocale(customer.lang, customer.country) === lang).length,
+    translated: !!(campaign.subject[lang]?.trim() && campaign.body[lang]?.trim()),
+  }));
 }
 export function sumDays(days: AnalyticsDay[]) {
   const t = { sessions: 0, users: 0, newUsers: 0, pageViews: 0, productViews: 0, searches: 0, addToCart: 0, checkouts: 0, orders: 0, revenueMinor: 0,

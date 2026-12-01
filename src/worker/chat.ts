@@ -10,12 +10,13 @@ import { LANGS } from '../core/i18n.ts';
 import { MARKETS } from '../config/markets.ts';
 import { eventOn } from '../config/events.ts';
 
-export interface D1 { prepare(q: string): { bind(...v: unknown[]): { run(): Promise<unknown>; all(): Promise<{ results: unknown[] }> } }; exec(q: string): Promise<unknown> }
+export interface D1Statement { run(): Promise<unknown>; all(): Promise<{ results: unknown[] }> }
+export interface D1 { prepare(q: string): { bind(...v: unknown[]): D1Statement }; exec(q: string): Promise<unknown>; batch(stmts: D1Statement[]): Promise<unknown[]> }
 export interface Env {
   ASSETS: { fetch(r: Request | string | URL): Promise<Response> };
   AI?: { run(model: string, input: unknown): Promise<unknown> };
   DB?: D1;
-  GROQ_API_KEY?: string; GROQ_MODEL?: string; GROQ_VISION_MODEL?: string; XAI_API_KEY?: string; XAI_MODEL?: string; ADMIN_TOKEN?: string;
+  GROQ_API_KEY?: string; GROQ_MODEL?: string; GROQ_VISION_MODEL?: string; XAI_API_KEY?: string; XAI_MODEL?: string; ADMIN_TOKEN?: string; OWNER_PIN?: string; FASHION_ENABLED?: string; REAL_CATALOGUE?: string;
 }
 export interface Ctx { waitUntil(p: Promise<unknown>): void }
 type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
@@ -158,10 +159,10 @@ function limited(ip: string) {
   return ++h.n > 40;
 }
 let tableReady: Promise<unknown> | null = null;
+export const chatSchema = (db: D1) => tableReady ||= db.exec('CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, sid TEXT, lang TEXT, country TEXT, page TEXT, q TEXT, a TEXT, products TEXT, engine TEXT)').catch(e => { tableReady = null; throw e; });
 function save(env: Env, row: unknown[]) {
   if (!env.DB) return Promise.resolve();
-  tableReady ||= env.DB.exec('CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, sid TEXT, lang TEXT, country TEXT, page TEXT, q TEXT, a TEXT, products TEXT, engine TEXT)');
-  return tableReady.then(() => env.DB!.prepare('INSERT INTO chats (at, sid, lang, country, page, q, a, products, engine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(...row).run())
+  return chatSchema(env.DB).then(() => env.DB!.prepare('INSERT INTO chats (at, sid, lang, country, page, q, a, products, engine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(...row).run())
     .then(() => Math.random() < 0.02 ? env.DB!.prepare("DELETE FROM chats WHERE at < datetime('now', '-90 days')").bind().run() : null)
     .catch(() => { tableReady = null; });
 }

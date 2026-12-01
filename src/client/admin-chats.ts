@@ -8,7 +8,7 @@ import { esc, pill } from './admin-ui.ts';
 
 type Row = { id?: number; at: string; sid?: string; lang?: string; country?: string | null; page?: string; q: string; a?: string; products?: string | string[]; engine?: string };
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/i, PHONE = /\+?\d[\d\s().-]{7,}\d/;
-const KEY = 'linore.ownerKey';
+
 
 function convo(rows: Row[], db: DB) {
   const first = rows[0], said = rows.map(r => r.q).join(' ');
@@ -21,26 +21,23 @@ ${email ? (known ? `<p>${pill('already in the CRM', 'ok')}</p>` : `<p><button cl
 }
 const group = (rows: Row[]) => { const m = new Map<string, Row[]>(); for (const r of rows) { const k = r.sid || r.at.slice(0, 13); m.set(k, [...(m.get(k) || []), r]); } return [...m.values()].map(rs => rs.sort((a, b) => a.at.localeCompare(b.at))).sort((a, b) => b[0].at.localeCompare(a[0].at)); };
 
-export async function chats(db: DB) {
-  const key = localStorage.getItem(KEY) || '';
-  let live = '', liveRows: Row[] = [];
-  if (key) {
+export async function chats(db: DB, liveOwner: boolean, real = false) {
+  let live = '<p>Sign in with your private owner code to see live chats.</p><button class="btn ghost" type="button" data-account-signin>Go to sign-in</button>', liveRows: Row[] = [];
+  if (liveOwner) {
     try {
-      const r = await fetch('/api/admin/chats?limit=500', { headers: { authorization: `Bearer ${key}` } });
+      const r = await fetch('/api/admin/chats?limit=500', { cache: 'no-store' });
       if (r.ok) { liveRows = (await r.json()).chats as Row[]; live = liveRows.length ? group(liveRows).map(c => convo(c, db)).join('') : '<p>No chat on the live site yet.</p>'; }
-      else live = `<p>${pill('owner key refused', 'bad')} Check the key and try again.</p>`;
-    } catch { live = `<p>${pill('the live chat log is reachable only on the published site', 'warn')}</p>`; }
+      else live = '<p>The live chat log is unavailable. Sign in again if your session has expired.</p>';
+    } catch { live = '<p>No connection to the server.</p>'; }
   }
-  const local = (JSON.parse(localStorage.getItem('linore.chats') || '[]') as Row[]).reverse();
+  const local = real ? [] : (JSON.parse(localStorage.getItem('linore.chats') || '[]') as Row[]).reverse();
   const withContact = group(liveRows).filter(c => c.some(r => EMAIL.test(r.q) || PHONE.test(r.q))).length;
   return {
     title: 'AI chats',
     html: `<p>Every question visitors asked Lina, with her answers and the fabrics she suggested. Chats are kept 90 days. ${pill(`${liveRows.length} live messages`, 'info')} ${pill(`${withContact} with contact details`, withContact ? 'ok' : 'muted')}</p>
-<section class="panel"><h2>Live website</h2>${key ? `<p><button class="btn ghost" data-forget>Forget the owner key on this device</button></p>${live}` : `<form class="inline" data-key><label class="f"><span>Owner key (ADMIN_TOKEN, in .dev.vars on the owner's PC)</span><input name="k" type="password" autocomplete="off" required></label><button class="btn">Show live chats</button></form>`}</section>
-<section class="panel"><h2>This browser (demo)</h2>${local.length ? group(local).map(c => convo(c, db)).join('') : '<p>No chat in this browser yet: open the shop and ask Lina something.</p>'}</section>`,
+<section class="panel"><h2>Live website</h2>${live}</section>
+${real ? '' : `<section class="panel"><h2>This browser (demo)</h2>${local.length ? group(local).map(c => convo(c, db)).join('') : '<p>No chat in this browser yet: open the shop and ask Lina something.</p>'}</section>`}`,
     bind: (r: HTMLElement) => {
-      r.querySelector('[data-key]')?.addEventListener('submit', e => { e.preventDefault(); localStorage.setItem(KEY, ((e.target as HTMLFormElement).elements.namedItem('k') as HTMLInputElement).value.trim()); dispatchEvent(new HashChangeEvent('hashchange')); });
-      r.querySelector('[data-forget]')?.addEventListener('click', () => { localStorage.removeItem(KEY); dispatchEvent(new HashChangeEvent('hashchange')); });
       r.querySelectorAll<HTMLButtonElement>('[data-lead]').forEach(b => b.addEventListener('click', async () => {
         const email = b.dataset.lead!, said = b.dataset.said || '';
         await tx(d => {

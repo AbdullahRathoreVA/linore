@@ -67,6 +67,7 @@ async function cartPage(t: T) {
 
 // ---------- checkout ----------
 async function checkoutPage(t: T) {
+  const { shippingFor } = await import('../core/books.ts');
   const cat = await catalog(), lines = cart.all();
   if (!lines.length) return cartPage(t);
   const { priceCart, checkout } = await import('./backend.js' as string);
@@ -80,7 +81,7 @@ async function checkoutPage(t: T) {
 <section class="panel"><h2>${esc(t('co.delivery'))}</h2><div class="calc-fields">${field('first', t('co.first'), 'text', 'given-name')}${field('last', t('co.last'), 'text', 'family-name')}</div>${field('address', t('co.address'), 'text', 'street-address')}
 <div class="calc-fields">${field('postcode', t('co.postcode'), 'text', 'postal-code')}${field('city', t('co.city'), 'text', 'address-level2')}</div>
 <div class="field"><label for="country">${esc(t('co.country'))}</label><select id="country" name="country" autocomplete="country" aria-describedby="country-err">${countries}</select><span class="err" id="country-err"></span></div>${field('phone', t('co.phone'), 'tel', 'tel')}
-<fieldset class="field"><legend>${esc(t('co.method'))}</legend><div class="ship-opts" data-methods></div><p class="note">${esc(t('co.shipSim'))}</p></fieldset></section>
+<fieldset class="field"><legend>${esc(t('co.method'))}</legend><div class="ship-opts" data-methods></div><p class="note">${esc(t('co.shipSim'))}</p>${priced.freeShippingMinor > 0 ? `<p class="note">${esc(t('co.freePolicy', { total: eur(priced.freeShippingMinor) }))}</p>` : ''}</fieldset></section>
 <section class="panel"><h2>${esc(t('co.payment'))}</h2><p class="demo-pay">${esc(t('co.demoPay'))}</p>
 <label class="check"><input type="checkbox" name="account"> <span>${esc(t('co.account'))}</span></label><label class="check"><input type="checkbox" name="marketing"> <span>${esc(t('co.marketing'))}</span></label>
 <p class="note">${esc(t('co.terms'))}</p><p class="note">${esc(t('co.reserved'))}</p><div class="pay-row"><button class="btn pay-apple" type="submit" name="pm" value="applepay" aria-label="Apple Pay"><span aria-hidden="true"></span> Pay</button><button class="btn btn-primary" type="submit" name="pm" value="card" data-pay></button></div><p class="err" data-form-err role="alert"></p></section></div>
@@ -88,17 +89,17 @@ async function checkoutPage(t: T) {
   const form = $<HTMLFormElement>('[data-co]')!;
   const methods = () => {
     const m = market(form.country.value), box = $('[data-methods]', form)!;
-    box.innerHTML = m?.active ? m.methods.map((x, i) => `<label class="ship-opt"><input type="radio" name="method" value="${x.id}"${i === 0 ? ' checked' : ''}><span class="so-name">${esc(t(`co.ship.${x.id}`))}<small>${esc(t('co.days', { a: x.days[0], b: x.days[1] }))}</small></span><b class="so-price">${eur(x.minor)}</b></label>`).join('') : `<p class="warn">${esc(t('co.noShip'))}</p>`;
+    box.innerHTML = m?.active ? m.methods.map((x, i) => `<label class="ship-opt"><input type="radio" name="method" value="${x.id}"${i === 0 ? ' checked' : ''}><span class="so-name">${esc(t(`co.ship.${x.id}`))}<small>${esc(t('co.days', { a: x.days[0], b: x.days[1] }))}</small></span><b class="so-price">${eur(shippingFor(m.country, x.minor, priced.freeShippingMinor, priced))}</b></label>`).join('') : `<p class="warn">${esc(t('co.noShip'))}</p>`;
     summary();
   };
   const summary = () => {
     const m = market(form.country.value), sel = (form.querySelector('input[name=method]:checked') as HTMLInputElement | null)?.value;
-    const ship = m?.active ? (m.methods.find(x => x.id === sel) || m.methods[0]).minor : 0, total = priced.subtotalMinor + ship;
+    const ship = m?.active ? shippingFor(m.country, (m.methods.find(x => x.id === sel) || m.methods[0]).minor, priced.freeShippingMinor, priced) : 0, total = priced.subtotalMinor + ship;
     const vat = m?.active ? Math.round(total * m.vatBp / (10000 + m.vatBp)) : 0;
     $('[data-summary]')!.innerHTML = `<h2>${esc(t('co.summary'))}</h2>${lines.map((l, i) => { const p = cat.products.find(x => x.id === l.productId), v = p?.variants.find(x => x.id === l.variantId); return p && v ? `<div class="line"><img src="/img/sw/${v.id}.svg" alt="" width="64" height="64"><div>${esc(nm(p))}<small>${esc(t(`cn.${v.colour}`))} · ${p.unit === 'm' ? len(l.qty) : `× ${l.qty}`}</small></div><strong>${priceSpan(priced.lines[i].totalMinor)}</strong></div>` : ''; }).join('')}
 <p><span>${esc(t('cart.subtotal'))}</span>${priceSpan(priced.subtotalMinor)}</p><p><span>${esc(t('cart.shipping'))}</span>${m?.active ? priceSpan(ship) : '—'}</p><p class="grand"><span>${esc(t('cart.total'))}</span>${priceSpan(total)}</p><p class="note">${esc(t('co.vatIncl', { vat: eur(vat) }))} · ${esc(t('currency.note', { cur: LS.get('cur', 'EUR') }))}</p>`;
     $('[data-pay]', form)!.textContent = t('co.pay', { total: eur(total) });
-    ($('[data-pay]', form) as HTMLButtonElement).disabled = !m?.active || !priced.ok;
+    form.querySelectorAll<HTMLButtonElement>('button[name=pm]').forEach(b => { b.disabled = !m?.active || !priced.ok; });
     refreshPrices();
   };
   form.country.addEventListener('change', methods);
@@ -221,7 +222,10 @@ ${r.relaxed.length ? `<p class="note">${esc(t('relaxed', { c: r.relaxed.join(', 
 
 // ---------- product created in the back office (not in the static build) ----------
 async function dynamicProduct(t: T) {
-  const id = new URLSearchParams(location.search).get('id');
+  const params = new URLSearchParams(location.search), preview = params.get('preview'), design = params.get('design');
+  if (preview || design) return (await import('./design-store.ts')).renderDesign(root(), (preview || design)!, !!preview);
+  if (document.documentElement.dataset.catalogue === 'real') { root().textContent = t('notfound.text'); return; }
+  const id = params.get('id');
   const cat = await catalog(), p = cat.products.find(x => x.id === id);
   if (!p) { root().innerHTML = `<p>${esc(t('notfound.text'))}</p>`; return; }
   const V = await import('../views/site.js' as string);
