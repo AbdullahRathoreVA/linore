@@ -10,3 +10,6 @@ dist/
 .dev.vars*
 !.dev.vars.example
 !.env.example
+.real-test/
+.real/
+.media-cache/

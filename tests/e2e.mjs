@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const pw = await import(process.env.PW_MODULE ? pathToFileURL(process.env.PW_MODULE).href : 'playwright');
 const AXE = process.env.AXE ? readFileSync(process.env.AXE, 'utf8') : null;
-const PORT = 4174, BASE = `http://localhost:${PORT}`, SHOTS = '.e2e';
+const PORT = Number(process.env.E2E_PORT || 4174), BASE = `http://localhost:${PORT}`, SHOTS = process.env.E2E_SHOTS || '.e2e';
 mkdirSync(SHOTS, { recursive: true });
 const server = spawn(process.execPath, ['--no-warnings', 'scripts/serve.ts', String(PORT), 'dist'], { stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 900));
